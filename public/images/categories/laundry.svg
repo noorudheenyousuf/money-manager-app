@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_laundry" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <radialGradient id="gl_laundry" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#bfdbfe" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#bfdbfe" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_laundry)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_laundry)" />
+  
+      <rect x="28" y="22" width="64" height="76" rx="10" fill="#ffffff" fill-opacity="0.96"/>
+      <line x1="28" y1="40" x2="92" y2="40" stroke="#cbd5e1" stroke-width="3"/>
+      <circle cx="40" cy="31" r="3.5" fill="#3b82f6"/>
+      <circle cx="52" cy="31" r="3.5" fill="#22c55e"/>
+      <circle cx="60" cy="68" r="20" fill="#dbeafe" stroke="#3b82f6" stroke-width="5"/>
+      <path d="M44 70 Q52 62 60 70 T76 70" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+    
+</svg>

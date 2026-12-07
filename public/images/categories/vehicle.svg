@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_vehicle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <radialGradient id="gl_vehicle" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_vehicle)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_vehicle)" />
+  
+      <path d="M84 30 C76 24 64 26 58 34 C54 40 54 46 56 51 L28 79 C24 83 24 89 28 93 C32 97 38 97 42 93 L70 65 C75 67 81 67 87 63 C95 57 97 45 91 37 L79 49 L72 42 Z" fill="#ffffff"/>
+      <circle cx="35" cy="86" r="3.5" fill="#0f172a"/>
+    
+</svg>

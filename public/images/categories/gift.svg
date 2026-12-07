@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_gift" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#4c0519" />
+    </linearGradient>
+    <radialGradient id="gl_gift" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#fda4af" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_gift)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_gift)" />
+  
+      <rect x="26" y="52" width="68" height="44" rx="8" fill="#ffffff" fill-opacity="0.96"/>
+      <rect x="22" y="38" width="76" height="16" rx="5" fill="#ffe4e6"/>
+      <rect x="54" y="38" width="12" height="58" fill="#fbbf24"/>
+      <path d="M60 38 C52 24 36 22 36 32 C36 38 48 38 60 38 Z" fill="#fbbf24"/>
+      <path d="M60 38 C68 24 84 22 84 32 C84 38 72 38 60 38 Z" fill="#fde047"/>
+    
+</svg>

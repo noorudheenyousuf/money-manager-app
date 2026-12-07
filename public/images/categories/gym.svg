@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_gym" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#064e3b" />
+    </linearGradient>
+    <radialGradient id="gl_gym" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_gym)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_gym)" />
+  
+      <rect x="20" y="42" width="12" height="36" rx="5" fill="#ffffff"/>
+      <rect x="34" y="34" width="10" height="52" rx="5" fill="#a7f3d0"/>
+      <rect x="44" y="54" width="32" height="12" rx="4" fill="#ffffff"/>
+      <rect x="76" y="34" width="10" height="52" rx="5" fill="#a7f3d0"/>
+      <rect x="88" y="42" width="12" height="36" rx="5" fill="#ffffff"/>
+    
+</svg>

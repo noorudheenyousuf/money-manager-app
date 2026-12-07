@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_movies" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#3b0764" />
+    </linearGradient>
+    <radialGradient id="gl_movies" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#f0abfc" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#f0abfc" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_movies)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_movies)" />
+  
+      <rect x="22" y="44" width="76" height="50" rx="10" fill="#ffffff" fill-opacity="0.96"/>
+      <path d="M22 44 L98 30 L95 44 L22 52 Z" fill="#f5d0fe"/>
+      <polygon points="52,58 74,69 52,80" fill="#7c3aed"/>
+      <circle cx="34" cy="36" r="4" fill="#3b0764"/>
+      <circle cx="52" cy="33" r="4" fill="#3b0764"/>
+      <circle cx="70" cy="30" r="4" fill="#3b0764"/>
+    
+</svg>

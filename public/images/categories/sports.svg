@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_sports" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#14532d" />
+    </linearGradient>
+    <radialGradient id="gl_sports" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#86efac" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#86efac" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_sports)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_sports)" />
+  
+      <circle cx="60" cy="60" r="36" fill="#ffffff" fill-opacity="0.96"/>
+      <polygon points="60,44 74,54 68,70 52,70 46,54" fill="#14532d"/>
+      <line x1="60" y1="24" x2="60" y2="44" stroke="#14532d" stroke-width="3.5"/>
+      <line x1="74" y1="54" x2="93" y2="48" stroke="#14532d" stroke-width="3.5"/>
+      <line x1="68" y1="70" x2="80" y2="88" stroke="#14532d" stroke-width="3.5"/>
+      <line x1="52" y1="70" x2="40" y2="88" stroke="#14532d" stroke-width="3.5"/>
+      <line x1="46" y1="54" x2="27" y2="48" stroke="#14532d" stroke-width="3.5"/>
+    
+</svg>

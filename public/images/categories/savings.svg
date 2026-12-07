@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_savings" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ca8a04" />
+      <stop offset="100%" stop-color="#713f12" />
+    </linearGradient>
+    <radialGradient id="gl_savings" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_savings)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_savings)" />
+  
+      <ellipse cx="60" cy="40" rx="28" ry="10" fill="#fef08a"/>
+      <path d="M32 40 V54 C32 60 44 64 60 64 C76 64 88 60 88 54 V40" fill="#facc15"/>
+      <path d="M32 56 V70 C32 76 44 80 60 80 C76 80 88 76 88 70 V56" fill="#eab308"/>
+      <path d="M32 72 V84 C32 90 44 94 60 94 C76 94 88 90 88 84 V72" fill="#f59e0b"/>
+    
+</svg>

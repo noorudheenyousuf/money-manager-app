@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_coffee" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a16207" />
+      <stop offset="100%" stop-color="#451a03" />
+    </linearGradient>
+    <radialGradient id="gl_coffee" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#fed7aa" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#fed7aa" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_coffee)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_coffee)" />
+  
+      <path d="M40 32 C40 26 44 26 44 20 M56 32 C56 26 60 26 60 20 M72 32 C72 26 76 26 76 20" stroke="#fde68a" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M28 42 H82 V68 C82 82 70 90 55 90 C40 90 28 82 28 68 Z" fill="#ffffff" fill-opacity="0.96"/>
+      <path d="M82 48 H90 C96 48 99 53 99 59 C99 65 96 70 90 70 H82" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="55" cy="42" rx="27" ry="6" fill="#92400e"/>
+      <rect x="24" y="92" width="64" height="6" rx="3" fill="#fde68a"/>
+    
+</svg>

@@ -5,6 +5,8 @@ const path = require('path');
 require('dotenv').config();
 
 const Transaction = require('./models/Transaction');
+const Category = require('./models/Category');
+const Budget = require('./models/Budget');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -210,7 +212,7 @@ async function buildMonthDashboard(requestedMonth) {
         }
       ];
 
-  const [transactions, aggResult, distinctMonthsRaw] = await Promise.all([
+  const [transactions, aggResult, distinctMonthsRaw, customCategories, budgetDocs] = await Promise.all([
     Transaction.find(matchStage).sort({ date: -1, createdAt: -1 }).lean(),
     Transaction.aggregate([
       {
@@ -228,7 +230,9 @@ async function buildMonthDashboard(requestedMonth) {
         }
       }
     ]),
-    Transaction.distinct('monthYear')
+    Transaction.distinct('monthYear'),
+    Category.find().sort({ createdAt: 1 }).lean(),
+    Budget.find({ monthYear: 'default' }).lean()
   ]);
 
   let totalIncome = 0;
@@ -288,6 +292,13 @@ async function buildMonthDashboard(requestedMonth) {
   }
   distinctMonths.sort().reverse();
 
+  const budgetsMap = {};
+  for (const b of budgetDocs) {
+    if (b.amount > 0) {
+      budgetsMap[b.category] = b.amount;
+    }
+  }
+
   return {
     summary: {
       month: targetMonth,
@@ -313,7 +324,9 @@ async function buildMonthDashboard(requestedMonth) {
       transactionCount: transactions.length,
       availableMonths: distinctMonths
     },
-    transactions: transactions.slice(0, 200)
+    transactions: transactions.slice(0, 200),
+    categories: customCategories,
+    budgets: budgetsMap
   };
 }
 
@@ -428,6 +441,162 @@ app.post('/api/seed', async (req, res) => {
     res.status(201).json({ success: true, message: 'Sample transactions seeded successfully', count: seeded.length });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to seed data', error: error.message });
+  }
+});
+
+// ==========================================
+// 10. CUSTOM CATEGORIES API
+// ==========================================
+
+// Get all custom categories
+app.get('/api/categories', async (req, res) => {
+  try {
+    const categories = await Category.find().sort({ createdAt: 1 }).lean();
+    res.json({ success: true, data: categories });
+  } catch (error) {
+    console.error('Error fetching categories:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch categories', error: error.message });
+  }
+});
+
+// Create a new custom category (optionally with a monthly budget)
+app.post('/api/categories', async (req, res) => {
+  try {
+    const { name, type = 'expense', icon, iconType = 'image', budget } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Category name is required' });
+    }
+    if (!['expense', 'income'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Invalid category type' });
+    }
+    if (!icon || !icon.trim()) {
+      return res.status(400).json({ success: false, message: 'Please select a category photo' });
+    }
+
+    const cleanName = name.trim();
+    const existing = await Category.findOne({ nameLower: cleanName.toLowerCase(), type });
+    if (existing) {
+      return res.status(409).json({ success: false, message: `Category "${cleanName}" already exists` });
+    }
+
+    const category = new Category({
+      name: cleanName,
+      nameLower: cleanName.toLowerCase(),
+      type,
+      icon: icon.trim(),
+      iconType: iconType === 'emoji' ? 'emoji' : 'image'
+    });
+
+    const saved = await category.save();
+
+    // If an initial budget amount was provided for an expense category, save it too
+    const budgetAmt = parseFloat(budget);
+    if (type === 'expense' && !isNaN(budgetAmt) && budgetAmt > 0) {
+      await Budget.findOneAndUpdate(
+        { categoryLower: cleanName.toLowerCase(), monthYear: 'default' },
+        { category: cleanName, categoryLower: cleanName.toLowerCase(), amount: budgetAmt, monthYear: 'default' },
+        { upsert: true, new: true, runValidators: true }
+      );
+    }
+
+    res.status(201).json({ success: true, data: saved });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ success: false, message: 'Category already exists' });
+    }
+    console.error('Error creating category:', error);
+    res.status(500).json({ success: false, message: 'Failed to create category', error: error.message });
+  }
+});
+
+// Delete a custom category
+app.delete('/api/categories/:id', async (req, res) => {
+  try {
+    const deleted = await Category.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Category not found' });
+    }
+    // Also clean up any recurring budget tied to this custom category
+    await Budget.deleteMany({ categoryLower: deleted.nameLower, monthYear: 'default' });
+    res.json({ success: true, message: 'Category deleted successfully', data: deleted });
+  } catch (error) {
+    console.error('Error deleting category:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete category', error: error.message });
+  }
+});
+
+// ==========================================
+// 11. CATEGORY BUDGETS API (Recurring Monthly)
+// ==========================================
+
+// Get all category budgets
+app.get('/api/budgets', async (req, res) => {
+  try {
+    const budgetDocs = await Budget.find({ monthYear: 'default' }).lean();
+    const budgetsMap = {};
+    for (const b of budgetDocs) {
+      if (b.amount > 0) {
+        budgetsMap[b.category] = b.amount;
+      }
+    }
+    res.json({ success: true, data: budgetsMap, list: budgetDocs });
+  } catch (error) {
+    console.error('Error fetching budgets:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch budgets', error: error.message });
+  }
+});
+
+// Set or update a category's monthly budget
+app.put('/api/budgets', async (req, res) => {
+  try {
+    const { category, amount } = req.body;
+    if (!category || !category.trim()) {
+      return res.status(400).json({ success: false, message: 'Category name is required' });
+    }
+
+    const cleanCat = category.trim();
+    const numAmount = parseFloat(amount);
+
+    if (isNaN(numAmount) || numAmount < 0) {
+      return res.status(400).json({ success: false, message: 'Budget amount must be 0 or greater' });
+    }
+
+    if (numAmount === 0) {
+      await Budget.deleteOne({ categoryLower: cleanCat.toLowerCase(), monthYear: 'default' });
+      return res.json({ success: true, message: 'Budget removed', data: { category: cleanCat, amount: 0 } });
+    }
+
+    const updated = await Budget.findOneAndUpdate(
+      { categoryLower: cleanCat.toLowerCase(), monthYear: 'default' },
+      {
+        category: cleanCat,
+        categoryLower: cleanCat.toLowerCase(),
+        amount: numAmount,
+        monthYear: 'default'
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error saving budget:', error);
+    res.status(500).json({ success: false, message: 'Failed to save budget', error: error.message });
+  }
+});
+
+// Delete a category budget
+app.delete('/api/budgets/:category', async (req, res) => {
+  try {
+    const cat = decodeURIComponent(req.params.category || '').trim();
+    if (!cat) {
+      return res.status(400).json({ success: false, message: 'Category is required' });
+    }
+    await Budget.deleteOne({ categoryLower: cat.toLowerCase(), monthYear: 'default' });
+    res.json({ success: true, message: 'Budget removed' });
+  } catch (error) {
+    console.error('Error deleting budget:', error);
+    res.status(500).json({ success: false, message: 'Failed to remove budget', error: error.message });
   }
 });
 

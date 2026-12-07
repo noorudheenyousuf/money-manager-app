@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_pets" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d97706" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
+    <radialGradient id="gl_pets" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_pets)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_pets)" />
+  
+      <ellipse cx="34" cy="48" rx="9" ry="12" transform="rotate(-18 34 48)" fill="#ffffff"/>
+      <ellipse cx="51" cy="36" rx="9" ry="12" transform="rotate(-6 51 36)" fill="#ffffff"/>
+      <ellipse cx="69" cy="36" rx="9" ry="12" transform="rotate(6 69 36)" fill="#ffffff"/>
+      <ellipse cx="86" cy="48" rx="9" ry="12" transform="rotate(18 86 48)" fill="#ffffff"/>
+      <path d="M60 56 C44 56 34 68 38 80 C41 88 49 88 60 85 C71 88 79 88 82 80 C86 68 76 56 60 56 Z" fill="#fef3c7"/>
+    
+</svg>

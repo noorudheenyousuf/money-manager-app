@@ -25,16 +25,44 @@ const CATEGORIES = {
   ]
 };
 
+const CATEGORY_PHOTO_PRESETS = [
+  { id: 'general', label: 'General', src: '/images/categories/general.svg' },
+  { id: 'fuel', label: 'Fuel', src: '/images/categories/fuel.svg' },
+  { id: 'coffee', label: 'Coffee', src: '/images/categories/coffee.svg' },
+  { id: 'gym', label: 'Fitness', src: '/images/categories/gym.svg' },
+  { id: 'movies', label: 'Movies', src: '/images/categories/movies.svg' },
+  { id: 'education', label: 'Study', src: '/images/categories/education.svg' },
+  { id: 'fashion', label: 'Clothes', src: '/images/categories/fashion.svg' },
+  { id: 'salon', label: 'Salon', src: '/images/categories/salon.svg' },
+  { id: 'gadgets', label: 'Gadgets', src: '/images/categories/gadgets.svg' },
+  { id: 'wifi', label: 'Mobile/WiFi', src: '/images/categories/wifi.svg' },
+  { id: 'pets', label: 'Pets', src: '/images/categories/pets.svg' },
+  { id: 'gift', label: 'Gifts', src: '/images/categories/gift.svg' },
+  { id: 'snacks', label: 'Snacks', src: '/images/categories/snacks.svg' },
+  { id: 'home', label: 'Home', src: '/images/categories/home.svg' },
+  { id: 'vehicle', label: 'Service', src: '/images/categories/vehicle.svg' },
+  { id: 'sports', label: 'Sports', src: '/images/categories/sports.svg' },
+  { id: 'kids', label: 'Kids', src: '/images/categories/kids.svg' },
+  { id: 'laundry', label: 'Laundry', src: '/images/categories/laundry.svg' },
+  { id: 'ott', label: 'OTT/Subs', src: '/images/categories/ott.svg' },
+  { id: 'savings', label: 'Savings', src: '/images/categories/savings.svg' },
+  { id: 'clinic', label: 'Clinic', src: '/images/categories/clinic.svg' }
+];
+
 // Global App State
 const state = {
   currentMonth: getCurrentMonthStr(),
   availableMonths: [],
   transactions: [],
   summary: null,
-  activeTab: 'balance', // 'balance' | 'spending' | 'summary'
+  customCategories: [],
+  budgets: {},
+  activeTab: 'balance', // 'balance' | 'spending' | 'budgets' | 'summary'
   filterCategory: 'all',
   searchQuery: '',
   modalType: 'expense',
+  categoryModalType: 'expense',
+  returnToTxModalAfterCatCreate: false,
   editingTxId: null,
   pendingDeleteId: null,
   balanceMode: localStorage.getItem('cashflow_balance_mode') || 'month' // 'month' | 'total'
@@ -66,11 +94,45 @@ function getMonthYearFormatted(myStr, format = 'long') {
   return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 }
 
+function getCategories(type = 'expense') {
+  const defaults = (CATEGORIES[type] || CATEGORIES.expense).map(c => ({
+    ...c,
+    iconType: 'emoji',
+    isCustom: false
+  }));
+  const seen = new Set(defaults.map(c => c.name.toLowerCase()));
+  const customs = (state.customCategories || [])
+    .filter(c => c.type === type && !seen.has((c.name || '').toLowerCase()))
+    .map(c => ({
+      _id: c._id,
+      name: c.name,
+      icon: c.icon,
+      iconType: c.iconType || (String(c.icon || '').startsWith('/') ? 'image' : 'emoji'),
+      isCustom: true
+    }));
+  return [...defaults, ...customs];
+}
+
+function getCategoryBudget(categoryName) {
+  if (!categoryName || !state.budgets) return 0;
+  if (state.budgets[categoryName] !== undefined) return Number(state.budgets[categoryName]) || 0;
+  const lower = categoryName.toLowerCase();
+  for (const [k, v] of Object.entries(state.budgets)) {
+    if (k.toLowerCase() === lower) return Number(v) || 0;
+  }
+  return 0;
+}
+
 function getCategoryIcon(type, categoryName) {
-  const list = CATEGORIES[type] || CATEGORIES.expense;
+  const list = getCategories(type);
   const lower = (categoryName || '').toLowerCase();
   const match = list.find(c => c.name.toLowerCase() === lower);
-  if (match) return match.icon;
+  if (match) {
+    if (match.iconType === 'image' || String(match.icon || '').startsWith('/images/')) {
+      return `<img src="${escapeHtml(match.icon)}" alt="${escapeHtml(match.name)}" class="category-photo-img" loading="lazy">`;
+    }
+    return match.icon;
+  }
   if (lower.includes('transport')) return '🛺';
   if (lower.includes('food')) return '🍔';
   if (lower.includes('grocer')) return '🛒';
@@ -86,7 +148,7 @@ function getCategoryIcon(type, categoryName) {
 
 function normalizeLegacyCategory(type, categoryName) {
   if (!categoryName) return null;
-  const list = CATEGORIES[type] || CATEGORIES.expense;
+  const list = getCategories(type);
   const exact = list.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
   if (exact) return exact.name;
   const lower = categoryName.toLowerCase();
@@ -157,6 +219,14 @@ function hydrateFromCache(month) {
     } else {
       state.transactions = [];
     }
+    const cachedCats = localStorage.getItem('cashflow_categories');
+    if (cachedCats) {
+      state.customCategories = JSON.parse(cachedCats);
+    }
+    const cachedBudgets = localStorage.getItem('cashflow_budgets');
+    if (cachedBudgets) {
+      state.budgets = JSON.parse(cachedBudgets);
+    }
   } catch (_) {}
   return hasCache;
 }
@@ -165,6 +235,7 @@ function renderAllViews() {
   renderHeader();
   renderBalanceView();
   renderSpendingView();
+  renderBudgetsView();
   renderSummaryView();
 
   const incomeModal = document.getElementById('income-entries-modal');
@@ -197,6 +268,14 @@ async function refreshAllData() {
     if (payload.success && payload.data) {
       state.summary = payload.data.summary;
       state.transactions = payload.data.transactions || [];
+      if (Array.isArray(payload.data.categories)) {
+        state.customCategories = payload.data.categories;
+        localStorage.setItem('cashflow_categories', JSON.stringify(state.customCategories));
+      }
+      if (payload.data.budgets && typeof payload.data.budgets === 'object') {
+        state.budgets = payload.data.budgets;
+        localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      }
       if (state.summary && state.summary.availableMonths) {
         state.availableMonths = state.summary.availableMonths;
       }
@@ -812,15 +891,17 @@ function renderCategoryBreakdownList(sum) {
     const pct = Math.round((amt / totalExp) * 100);
     const count = state.transactions.filter(t => t.type === 'expense' && t.category === cat).length;
     const color = barColors[idx % barColors.length];
+    const catBudget = getCategoryBudget(cat);
+    const budgetSub = catBudget > 0 ? ` · Budget ${formatRupees(catBudget)}` : '';
 
     return `
       <div class="cat-row">
         <div class="cat-row-top">
           <div class="cat-row-left">
-            <span style="font-size: 1.1rem;">${icon}</span>
+            <span style="font-size: 1.1rem; display: inline-flex; align-items: center;">${icon}</span>
             <div>
               <span class="cat-row-name">${escapeHtml(cat)}</span>
-              <span class="cat-row-entries">${count} ${count === 1 ? 'entry' : 'entries'}</span>
+              <span class="cat-row-entries">${count} ${count === 1 ? 'entry' : 'entries'}${budgetSub}</span>
             </div>
           </div>
           <div class="cat-row-right">
@@ -877,7 +958,425 @@ function renderIncomeBreakdownList(sum) {
 }
 
 // ========================================================
-// 5. TAB SWITCHING (Balance, Spending, Summary)
+// 4B. RENDER TAB 3: BUDGETS & CUSTOM CATEGORIES
+// ========================================================
+
+function getExpenseSpentForCategory(categoryName) {
+  const expenses = state.summary?.categoryTotals?.expense || {};
+  if (expenses[categoryName] !== undefined) return Number(expenses[categoryName]) || 0;
+  const lower = (categoryName || '').toLowerCase();
+  for (const [k, v] of Object.entries(expenses)) {
+    if (k.toLowerCase() === lower) return Number(v) || 0;
+  }
+  return 0;
+}
+
+function renderBudgetsView() {
+  const headerTag = document.getElementById('budgets-header-tag');
+  const setCountEl = document.getElementById('budgets-set-count');
+  const totalValEl = document.getElementById('budgets-total-val');
+  const remainingSubEl = document.getElementById('budgets-remaining-sub');
+  const progressFillEl = document.getElementById('budgets-progress-fill');
+  const spentSummaryEl = document.getElementById('budgets-spent-summary-text');
+  const listContainer = document.getElementById('budgets-category-list');
+  if (!listContainer) return;
+
+  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
+  if (headerTag) headerTag.textContent = `MONTHLY BUDGETS · ${monthLong}`;
+
+  const expenseCategories = getCategories('expense');
+
+  let totalBudgeted = 0;
+  let totalSpentInBudgeted = 0;
+  let budgetedCount = 0;
+
+  const rows = expenseCategories.map(cat => {
+    const budget = getCategoryBudget(cat.name);
+    const spent = getExpenseSpentForCategory(cat.name);
+    const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+    if (budget > 0) {
+      budgetedCount++;
+      totalBudgeted += budget;
+      totalSpentInBudgeted += spent;
+    }
+    return { cat, budget, spent, pct };
+  });
+
+  // Sort: budgeted categories first (highest % used first), then unbudgeted
+  rows.sort((a, b) => {
+    if (a.budget > 0 && b.budget === 0) return -1;
+    if (a.budget === 0 && b.budget > 0) return 1;
+    if (a.budget > 0 && b.budget > 0) return b.pct - a.pct;
+    return b.spent - a.spent;
+  });
+
+  if (setCountEl) setCountEl.textContent = `${budgetedCount} set`;
+  if (totalValEl) totalValEl.textContent = formatRupees(totalBudgeted);
+
+  const overallRemaining = totalBudgeted - totalSpentInBudgeted;
+  const overallPct = totalBudgeted > 0 ? Math.round((totalSpentInBudgeted / totalBudgeted) * 100) : 0;
+
+  if (remainingSubEl) {
+    if (totalBudgeted === 0) {
+      remainingSubEl.textContent = 'Tap "Set Budget" on any category below';
+      remainingSubEl.className = 'hero-balance-sub';
+    } else if (overallRemaining >= 0) {
+      remainingSubEl.textContent = `${formatRupees(overallRemaining)} left in budgets`;
+      remainingSubEl.className = 'hero-balance-sub text-emerald';
+    } else {
+      remainingSubEl.textContent = `Over budget by ${formatRupees(Math.abs(overallRemaining))}`;
+      remainingSubEl.className = 'hero-balance-sub text-danger';
+    }
+  }
+
+  if (progressFillEl) {
+    progressFillEl.style.width = `${Math.min(overallPct, 100)}%`;
+    progressFillEl.style.background = overallPct >= 100 ? 'var(--color-rose)' : (overallPct >= 80 ? 'var(--color-amber)' : 'var(--color-emerald)');
+  }
+
+  if (spentSummaryEl) {
+    spentSummaryEl.textContent = `${formatRupees(totalSpentInBudgeted)} spent of ${formatRupees(totalBudgeted)} budgeted · ${overallPct}%`;
+  }
+
+  listContainer.innerHTML = rows.map(({ cat, budget, spent, pct }) => {
+    const iconHtml = getCategoryIcon('expense', cat.name);
+    const hasBudget = budget > 0;
+    const isOver = hasBudget && spent > budget;
+    const isWarn = hasBudget && !isOver && pct >= 80;
+    const cardStateClass = isOver ? 'over-budget' : (isWarn ? 'warn-budget' : '');
+    const barStateClass = isOver ? 'over' : (isWarn ? 'warn' : '');
+    const remaining = budget - spent;
+
+    const statusHtml = hasBudget
+      ? `
+        <div class="budget-progress-track">
+          <div class="budget-progress-fill ${barStateClass}" style="width: ${Math.min(pct, 100)}%;"></div>
+        </div>
+        <div class="budget-status-row">
+          <span class="${isOver ? 'budget-status-over' : (isWarn ? 'budget-status-warn' : 'budget-status-safe')}">
+            ${isOver
+              ? `⚠️ Over by ${formatRupees(Math.abs(remaining))}`
+              : (isWarn ? `⚡ ${formatRupees(remaining)} left` : `${formatRupees(remaining)} left`)}
+          </span>
+          <span style="color: var(--text-dim);">${pct}%</span>
+        </div>
+      `
+      : '';
+
+    const deleteBtnHtml = cat.isCustom
+      ? `
+        <button type="button" class="tx-action-btn tx-trash-btn" onclick="deleteCustomCategory('${cat._id}', '${escapeHtml(cat.name).replace(/'/g, "\\'")}')" title="Delete custom category">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      `
+      : '';
+
+    const safeCatArg = escapeHtml(cat.name).replace(/'/g, "\\'");
+
+    return `
+      <div class="budget-cat-card ${cardStateClass}">
+        <div class="budget-cat-top">
+          <div class="budget-cat-left">
+            <div class="activity-icon-bubble">${iconHtml}</div>
+            <div class="budget-cat-info">
+              <div class="budget-cat-name-row">
+                <span class="budget-cat-name">${escapeHtml(cat.name)}</span>
+                ${cat.isCustom ? '<span class="custom-cat-badge">Custom</span>' : ''}
+              </div>
+              <span class="budget-cat-sub">
+                ${hasBudget
+                  ? `${formatRupees(spent)} / ${formatRupees(budget)}`
+                  : (spent > 0 ? `${formatRupees(spent)} spent · No limit` : 'No budget set')}
+              </span>
+            </div>
+          </div>
+          <div class="budget-cat-actions">
+            <button type="button" class="budget-set-btn ${hasBudget ? 'has-budget' : ''}" onclick="openBudgetModal('${safeCatArg}')">
+              ${hasBudget ? 'Edit' : 'Set Budget'}
+            </button>
+            ${deleteBtnHtml}
+          </div>
+        </div>
+        ${statusHtml}
+      </div>
+    `;
+  }).join('');
+
+  // Render Custom Income Categories card if any exist
+  const incomeCard = document.getElementById('custom-income-cats-card');
+  const incomeList = document.getElementById('custom-income-cats-list');
+  const customIncomeCats = (state.customCategories || []).filter(c => c.type === 'income');
+  if (incomeCard && incomeList) {
+    if (customIncomeCats.length > 0) {
+      incomeCard.classList.remove('hidden');
+      incomeList.innerHTML = customIncomeCats.map(c => {
+        const safeNameArg = escapeHtml(c.name).replace(/'/g, "\\'");
+        return `
+          <div class="custom-cat-pill">
+            ${getCategoryIcon('income', c.name)}
+            <span>${escapeHtml(c.name)}</span>
+            <button type="button" class="custom-cat-pill-del" onclick="deleteCustomCategory('${c._id}', '${safeNameArg}')" title="Delete category">✕</button>
+          </div>
+        `;
+      }).join('');
+    } else {
+      incomeCard.classList.add('hidden');
+    }
+  }
+}
+
+// ========================================================
+// SET / EDIT BUDGET MODAL
+// ========================================================
+
+function openBudgetModal(categoryName) {
+  const modal = document.getElementById('budget-modal');
+  if (!modal) return;
+
+  const currentBudget = getCategoryBudget(categoryName);
+  const currentSpent = getExpenseSpentForCategory(categoryName);
+
+  document.getElementById('budget-form-category').value = categoryName;
+  document.getElementById('budget-modal-title').textContent = `${categoryName} Budget`;
+  document.getElementById('budget-modal-icon').innerHTML = getCategoryIcon('expense', categoryName);
+  document.getElementById('budget-form-amount').value = currentBudget > 0 ? currentBudget : '';
+  document.getElementById('budget-modal-spent-hint').textContent =
+    `Spent in ${getMonthYearFormatted(state.currentMonth, 'long')}: ${formatRupees(currentSpent)}`;
+
+  const removeBtn = document.getElementById('budget-remove-btn');
+  if (removeBtn) {
+    removeBtn.style.display = currentBudget > 0 ? 'inline-flex' : 'none';
+  }
+
+  modal.classList.remove('hidden');
+  setTimeout(() => document.getElementById('budget-form-amount').focus(), 120);
+}
+window.openBudgetModal = openBudgetModal;
+
+function closeBudgetModal() {
+  const modal = document.getElementById('budget-modal');
+  if (modal) modal.classList.add('hidden');
+}
+window.closeBudgetModal = closeBudgetModal;
+
+async function handleBudgetSubmit(e) {
+  e.preventDefault();
+  const category = document.getElementById('budget-form-category').value;
+  const amount = parseFloat(document.getElementById('budget-form-amount').value);
+
+  if (isNaN(amount) || amount < 0) {
+    showToast('Please enter a valid budget amount', 'danger');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/budgets', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category, amount })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (amount === 0) {
+        delete state.budgets[category];
+        showToast(`${category} budget removed`, 'success');
+      } else {
+        state.budgets[category] = amount;
+        showToast(`${category} budget set to ${formatRupees(amount)}/month`, 'success');
+      }
+      localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      closeBudgetModal();
+      renderAllViews();
+    } else {
+      showToast(data.message || 'Failed to save budget', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.handleBudgetSubmit = handleBudgetSubmit;
+
+async function handleRemoveBudget() {
+  const category = document.getElementById('budget-form-category').value;
+  if (!category) return;
+  try {
+    const res = await fetch(`/api/budgets/${encodeURIComponent(category)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      for (const k of Object.keys(state.budgets)) {
+        if (k.toLowerCase() === category.toLowerCase()) delete state.budgets[k];
+      }
+      localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      showToast(`${category} budget removed`, 'success');
+      closeBudgetModal();
+      renderAllViews();
+    } else {
+      showToast(data.message || 'Failed to remove budget', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.handleRemoveBudget = handleRemoveBudget;
+
+// ========================================================
+// CREATE NEW CATEGORY MODAL (WITH VARIETY PHOTO PICKER)
+// ========================================================
+
+function openCategoryModal(type = 'expense', fromTxModal = false) {
+  state.categoryModalType = type;
+  state.returnToTxModalAfterCatCreate = fromTxModal;
+
+  document.getElementById('cat-form-name').value = '';
+  document.getElementById('cat-form-budget').value = '';
+  const defaultPhoto = CATEGORY_PHOTO_PRESETS[0].src;
+  document.getElementById('cat-form-photo').value = defaultPhoto;
+
+  setCategoryModalType(type);
+  renderCategoryPhotoGrid(defaultPhoto);
+
+  document.getElementById('category-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('cat-form-name').focus(), 120);
+}
+window.openCategoryModal = openCategoryModal;
+
+function closeCategoryModal() {
+  const modal = document.getElementById('category-modal');
+  if (modal) modal.classList.add('hidden');
+  state.returnToTxModalAfterCatCreate = false;
+}
+window.closeCategoryModal = closeCategoryModal;
+
+function setCategoryModalType(type) {
+  state.categoryModalType = type;
+  const btnExp = document.getElementById('cat-tab-expense');
+  const btnInc = document.getElementById('cat-tab-income');
+  const budgetGroup = document.getElementById('cat-form-budget-group');
+
+  if (type === 'income') {
+    btnInc.classList.add('active');
+    btnExp.classList.remove('active');
+    if (budgetGroup) budgetGroup.style.display = 'none';
+  } else {
+    btnExp.classList.add('active');
+    btnInc.classList.remove('active');
+    if (budgetGroup) budgetGroup.style.display = 'block';
+  }
+}
+window.setCategoryModalType = setCategoryModalType;
+
+function renderCategoryPhotoGrid(selectedSrc) {
+  const grid = document.getElementById('category-photo-grid');
+  if (!grid) return;
+
+  grid.innerHTML = CATEGORY_PHOTO_PRESETS.map(p => `
+    <button type="button" class="photo-pick-btn ${p.src === selectedSrc ? 'selected' : ''}"
+            data-src="${p.src}"
+            onclick="selectCategoryPhoto('${p.src}')">
+      <img src="${p.src}" alt="${escapeHtml(p.label)}" loading="lazy">
+      <span class="photo-pick-label">${escapeHtml(p.label)}</span>
+    </button>
+  `).join('');
+}
+
+function selectCategoryPhoto(src) {
+  const input = document.getElementById('cat-form-photo');
+  if (input) input.value = src;
+  document.querySelectorAll('#category-photo-grid .photo-pick-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.src === src);
+  });
+}
+window.selectCategoryPhoto = selectCategoryPhoto;
+
+async function handleCategorySubmit(e) {
+  e.preventDefault();
+  const name = document.getElementById('cat-form-name').value.trim();
+  const icon = document.getElementById('cat-form-photo').value;
+  const budgetVal = document.getElementById('cat-form-budget').value;
+  const type = state.categoryModalType;
+
+  if (!name) {
+    showToast('Please enter a category name', 'danger');
+    return;
+  }
+
+  // Prevent duplicating built-in categories
+  const existing = getCategories(type).find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    showToast(`"${name}" already exists`, 'danger');
+    return;
+  }
+
+  const payload = {
+    name,
+    type,
+    icon,
+    iconType: 'image'
+  };
+  if (type === 'expense' && budgetVal && parseFloat(budgetVal) > 0) {
+    payload.budget = parseFloat(budgetVal);
+  }
+
+  try {
+    const res = await fetch('/api/categories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success && data.data) {
+      state.customCategories.push(data.data);
+      localStorage.setItem('cashflow_categories', JSON.stringify(state.customCategories));
+      if (payload.budget) {
+        state.budgets[data.data.name] = payload.budget;
+        localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      }
+
+      const shouldSelectInTxModal = state.returnToTxModalAfterCatCreate;
+      closeCategoryModal();
+      showToast(`Category "${data.data.name}" created!`, 'success');
+      renderAllViews();
+
+      // If opened from Add/Edit Transaction modal, refresh tiles and select the newly created category
+      if (shouldSelectInTxModal) {
+        setModalType(type, data.data.name);
+      }
+    } else {
+      showToast(data.message || 'Failed to create category', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.handleCategorySubmit = handleCategorySubmit;
+
+async function deleteCustomCategory(id, name) {
+  if (!confirm(`Delete custom category "${name}"? Existing transactions will remain untouched.`)) {
+    return;
+  }
+  try {
+    const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      state.customCategories = state.customCategories.filter(c => c._id !== id);
+      localStorage.setItem('cashflow_categories', JSON.stringify(state.customCategories));
+      for (const k of Object.keys(state.budgets)) {
+        if (k.toLowerCase() === name.toLowerCase()) delete state.budgets[k];
+      }
+      localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      showToast(`Category "${name}" deleted`, 'success');
+      renderAllViews();
+    } else {
+      showToast(data.message || 'Failed to delete category', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.deleteCustomCategory = deleteCustomCategory;
+
+// ========================================================
+// 5. TAB SWITCHING (Balance, Spending, Budgets, Summary)
 // ========================================================
 
 function switchTab(tabName) {
@@ -897,6 +1396,8 @@ function switchTab(tabName) {
 
   if (tabName === 'spending') {
     renderSpendingView();
+  } else if (tabName === 'budgets') {
+    renderBudgetsView();
   } else if (tabName === 'summary') {
     renderSummaryView();
   } else {
@@ -1111,19 +1612,28 @@ function setModalType(type, selectedCategory = null) {
 
   const categoryInput = document.getElementById('form-category');
   const chipsRow = document.getElementById('category-chips-row');
-  const catList = CATEGORIES[type] || CATEGORIES.expense;
+  const catList = getCategories(type);
   const activeCat = normalizeLegacyCategory(type, selectedCategory) || catList[0].name;
 
   categoryInput.value = activeCat;
 
-  chipsRow.innerHTML = catList.map(c => `
-    <button type="button" class="category-tile-btn ${activeCat === c.name ? 'selected' : ''}" 
-            data-category="${escapeHtml(c.name)}"
-            onclick="selectCategoryChip('${c.name}')">
-      <span class="category-tile-icon">${c.icon}</span>
-      <span class="category-tile-label">${escapeHtml(c.name)}</span>
+  chipsRow.innerHTML = catList.map(c => {
+    const safeArg = escapeHtml(c.name).replace(/'/g, "\\'");
+    const iconHtml = getCategoryIcon(type, c.name);
+    return `
+      <button type="button" class="category-tile-btn ${activeCat === c.name ? 'selected' : ''}" 
+              data-category="${escapeHtml(c.name)}"
+              onclick="selectCategoryChip('${safeArg}')">
+        <span class="category-tile-icon">${iconHtml}</span>
+        <span class="category-tile-label">${escapeHtml(c.name)}</span>
+      </button>
+    `;
+  }).join('') + `
+    <button type="button" class="category-tile-btn category-tile-new" onclick="openCategoryModal('${type}', true)">
+      <span class="category-tile-icon">＋</span>
+      <span class="category-tile-label">New</span>
     </button>
-  `).join('');
+  `;
 }
 window.setModalType = setModalType;
 
@@ -1179,6 +1689,20 @@ async function handleTxSubmit(e) {
       );
       closeTxModal();
       await refreshAllData();
+
+      // Budget alert check for expenses
+      if (state.modalType === 'expense') {
+        const catBudget = getCategoryBudget(category);
+        if (catBudget > 0) {
+          const spentNow = getExpenseSpentForCategory(category);
+          const pctNow = Math.round((spentNow / catBudget) * 100);
+          if (spentNow > catBudget) {
+            showToast(`⚠️ ${category} budget exceeded by ${formatRupees(spentNow - catBudget)}!`, 'danger');
+          } else if (pctNow >= 80) {
+            showToast(`⚡ ${category} budget is at ${pctNow}% (${formatRupees(catBudget - spentNow)} left)`, 'info');
+          }
+        }
+      }
     } else {
       showToast(data.message || 'Operation failed', 'danger');
     }
@@ -1311,6 +1835,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       closeDeleteModal();
       closeFabMenu();
       closeIncomeEntriesModal();
+      closeBudgetModal();
+      closeCategoryModal();
     }
   });
 

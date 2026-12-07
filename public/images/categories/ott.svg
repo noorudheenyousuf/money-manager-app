@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_ott" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9333ea" />
+      <stop offset="100%" stop-color="#4c1d95" />
+    </linearGradient>
+    <radialGradient id="gl_ott" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#d8b4fe" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_ott)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_ott)" />
+  
+      <rect x="20" y="30" width="80" height="54" rx="10" fill="#ffffff" fill-opacity="0.96"/>
+      <rect x="27" y="37" width="66" height="40" rx="5" fill="#581c87"/>
+      <polygon points="53,47 72,57 53,67" fill="#fde047"/>
+      <rect x="44" y="88" width="32" height="6" rx="3" fill="#e9d5ff"/>
+    
+</svg>

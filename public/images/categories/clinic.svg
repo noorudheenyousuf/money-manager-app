@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg_clinic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#065f46" />
+    </linearGradient>
+    <radialGradient id="gl_clinic" cx="25%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_clinic)" />
+  <rect width="120" height="120" rx="28" fill="url(#gl_clinic)" />
+  
+      <rect x="22" y="34" width="76" height="58" rx="12" fill="#ffffff" fill-opacity="0.96"/>
+      <path d="M46 34 V26 C46 22 49 20 53 20 H67 C71 20 74 22 74 26 V34" fill="none" stroke="#ffffff" stroke-width="6"/>
+      <rect x="54" y="48" width="12" height="30" rx="3" fill="#ef4444"/>
+      <rect x="45" y="57" width="30" height="12" rx="3" fill="#ef4444"/>
+    
+</svg>
