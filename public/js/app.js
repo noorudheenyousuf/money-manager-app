@@ -98,15 +98,43 @@ function showToast(message, type = 'success') {
 window.showToast = showToast;
 
 // ========================================================
-// DATA REFRESH & API CALLS
+// DATA REFRESH & API CALLS (Instant Cache-First + Single Fast Request)
 // ========================================================
 
-async function refreshAllData() {
-  await Promise.all([
-    fetchSummary(),
-    fetchTransactions()
-  ]);
+let latestRefreshId = 0;
 
+function setSyncingState(isSyncing) {
+  const pill = document.getElementById('sync-status-pill');
+  if (pill) {
+    pill.classList.toggle('hidden', !isSyncing);
+  }
+}
+
+function hydrateFromCache(month) {
+  let hasCache = false;
+  try {
+    const cachedSummary = localStorage.getItem(`cashflow_summary_${month}`) || localStorage.getItem(`dhandost_summary_${month}`);
+    const cachedTxs = localStorage.getItem(`cashflow_txs_${month}`) || localStorage.getItem(`dhandost_txs_${month}`);
+    if (cachedSummary) {
+      state.summary = JSON.parse(cachedSummary);
+      if (state.summary && state.summary.availableMonths) {
+        state.availableMonths = state.summary.availableMonths;
+      }
+      hasCache = true;
+    } else {
+      state.summary = null;
+    }
+    if (cachedTxs) {
+      state.transactions = JSON.parse(cachedTxs);
+      hasCache = true;
+    } else {
+      state.transactions = [];
+    }
+  } catch (_) {}
+  return hasCache;
+}
+
+function renderAllViews() {
   renderHeader();
   renderBalanceView();
   renderSpendingView();
@@ -118,6 +146,49 @@ async function refreshAllData() {
     const sum = state.summary || { totalIncome: 0 };
     const totalVal = document.getElementById('income-modal-total-val');
     if (totalVal) totalVal.textContent = formatRupees(sum.totalIncome);
+  }
+}
+
+async function refreshAllData() {
+  const reqId = ++latestRefreshId;
+  const targetMonth = state.currentMonth;
+
+  // 1. Instant 0ms render from localStorage cache (eliminates blank ₹0 wait on Render cold starts)
+  hydrateFromCache(targetMonth);
+  renderAllViews();
+
+  // 2. Fetch live data in background with a single combined request
+  setSyncingState(true);
+  try {
+    const res = await fetch(`/api/dashboard?month=${targetMonth}`);
+    if (!res.ok) throw new Error('Dashboard endpoint unavailable');
+    const payload = await res.json();
+
+    // Ignore stale response if user switched months while waiting
+    if (reqId !== latestRefreshId) return;
+
+    if (payload.success && payload.data) {
+      state.summary = payload.data.summary;
+      state.transactions = payload.data.transactions || [];
+      if (state.summary && state.summary.availableMonths) {
+        state.availableMonths = state.summary.availableMonths;
+      }
+      localStorage.setItem(`cashflow_summary_${targetMonth}`, JSON.stringify(state.summary));
+      localStorage.setItem(`cashflow_txs_${targetMonth}`, JSON.stringify(state.transactions));
+      renderAllViews();
+    }
+  } catch (_) {
+    // Fallback to legacy dual endpoints if needed
+    try {
+      await Promise.all([fetchSummary(), fetchTransactions()]);
+      if (reqId === latestRefreshId) {
+        renderAllViews();
+      }
+    } catch (__) {}
+  } finally {
+    if (reqId === latestRefreshId) {
+      setSyncingState(false);
+    }
   }
 }
 window.refreshAllData = refreshAllData;

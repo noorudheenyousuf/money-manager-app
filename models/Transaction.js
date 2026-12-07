@@ -41,6 +41,9 @@ const TransactionSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// Compound index for fast monthly lookups & sorting
+TransactionSchema.index({ monthYear: 1, date: -1, createdAt: -1 });
+
 // Auto-populate monthYear before validation if not explicitly provided
 TransactionSchema.pre('validate', function() {
   if (this.date) {

@@ -87,7 +87,8 @@ app.get('/api/transactions', async (req, res) => {
 
     const transactions = await Transaction.find(filter)
       .sort({ date: -1, createdAt: -1 })
-      .limit(parseInt(limit, 10));
+      .limit(parseInt(limit, 10))
+      .lean();
 
     res.json({
       success: true,
@@ -190,146 +191,148 @@ app.delete('/api/transactions/:id', async (req, res) => {
   }
 });
 
-// 6. Summary & Analytics (Key Requirement: Monthly Balance, Realtime Deduction)
-app.get('/api/summary', async (req, res) => {
-  try {
-    const currentMonth = getMonthYearStr();
-    const targetMonth = req.query.month || currentMonth;
+// Helper: Build summary + transactions in parallel (single fast round-trip)
+async function buildMonthDashboard(requestedMonth) {
+  const currentMonth = getMonthYearStr();
+  const targetMonth = requestedMonth || currentMonth;
+  const matchStage = targetMonth === 'all' ? {} : { monthYear: targetMonth };
 
-    // Filter for the chosen month (or all)
-    const matchStage = targetMonth === 'all' ? {} : { monthYear: targetMonth };
-
-    const transactions = await Transaction.find(matchStage).sort({ date: 1 });
-
-    let totalIncome = 0;
-    let totalExpense = 0;
-    const categoryTotals = { income: {}, expense: {} };
-    const paymentModeTotals = {};
-    const dailySpend = {};
-
-    transactions.forEach(t => {
-      const amt = Number(t.amount) || 0;
-      if (t.type === 'income') {
-        totalIncome += amt;
-        categoryTotals.income[t.category] = (categoryTotals.income[t.category] || 0) + amt;
-      } else if (t.type === 'expense') {
-        totalExpense += amt;
-        categoryTotals.expense[t.category] = (categoryTotals.expense[t.category] || 0) + amt;
-
-        // Daily spending calculation
-        const dayStr = new Date(t.date).toISOString().slice(0, 10);
-        dailySpend[dayStr] = (dailySpend[dayStr] || 0) + amt;
-      }
-
-      // Payment mode breakdown
-      paymentModeTotals[t.paymentMode] = (paymentModeTotals[t.paymentMode] || 0) + amt;
-    });
-
-    const balance = totalIncome - totalExpense;
-    const spentPercentage = totalIncome > 0 ? Math.min(Math.round((totalExpense / totalIncome) * 100), 100) : 0;
-    const remainingPercentage = totalIncome > 0 ? Math.max(Math.round((balance / totalIncome) * 100), 0) : 0;
-
-    // Calculate Previous Months' Balance (Carryover) & Cumulative Total
-    let previousIncome = 0;
-    let previousExpense = 0;
-    let previousBalance = 0;
-
-    if (targetMonth !== 'all') {
-      const prevAgg = await Transaction.aggregate([
+  const prevPipeline = targetMonth === 'all'
+    ? [{ $match: { _id: null } }]
+    : [
         { $match: { monthYear: { $lt: targetMonth } } },
         {
           $group: {
             _id: null,
-            totalIncome: {
-              $sum: { $cond: [{ $eq: ['$type', 'income'] }, '$amount', 0] }
-            },
-            totalExpense: {
-              $sum: { $cond: [{ $eq: ['$type', 'expense'] }, '$amount', 0] }
-            }
+            totalIncome: { $sum: { $cond: [{ $eq: ['$type', 'income'] }, '$amount', 0] } },
+            totalExpense: { $sum: { $cond: [{ $eq: ['$type', 'expense'] }, '$amount', 0] } }
           }
         }
-      ]);
+      ];
 
-      if (prevAgg.length > 0) {
-        previousIncome = prevAgg[0].totalIncome || 0;
-        previousExpense = prevAgg[0].totalExpense || 0;
-        previousBalance = previousIncome - previousExpense;
-      }
-    }
-
-    // Cumulative balance up to & including targetMonth
-    const cumulativeBalance = previousBalance + balance;
-
-    // All-time balance across the entire database
-    const allTimeAgg = await Transaction.aggregate([
+  const [transactions, aggResult, distinctMonthsRaw] = await Promise.all([
+    Transaction.find(matchStage).sort({ date: -1, createdAt: -1 }).lean(),
+    Transaction.aggregate([
       {
-        $group: {
-          _id: null,
-          totalIncome: {
-            $sum: { $cond: [{ $eq: ['$type', 'income'] }, '$amount', 0] }
-          },
-          totalExpense: {
-            $sum: { $cond: [{ $eq: ['$type', 'expense'] }, '$amount', 0] }
-          }
+        $facet: {
+          prev: prevPipeline,
+          allTime: [
+            {
+              $group: {
+                _id: null,
+                totalIncome: { $sum: { $cond: [{ $eq: ['$type', 'income'] }, '$amount', 0] } },
+                totalExpense: { $sum: { $cond: [{ $eq: ['$type', 'expense'] }, '$amount', 0] } }
+              }
+            }
+          ]
         }
       }
-    ]);
-    const allTimeIncome = allTimeAgg.length > 0 ? (allTimeAgg[0].totalIncome || 0) : 0;
-    const allTimeExpense = allTimeAgg.length > 0 ? (allTimeAgg[0].totalExpense || 0) : 0;
-    const allTimeBalance = allTimeIncome - allTimeExpense;
+    ]),
+    Transaction.distinct('monthYear')
+  ]);
 
-    // Calculate days remaining in the target month (if it's the current month)
-    const now = new Date();
+  let totalIncome = 0;
+  let totalExpense = 0;
+  const categoryTotals = { income: {}, expense: {} };
+  const paymentModeTotals = {};
+  const dailySpend = {};
+
+  for (const t of transactions) {
+    const amt = Number(t.amount) || 0;
+    if (t.type === 'income') {
+      totalIncome += amt;
+      categoryTotals.income[t.category] = (categoryTotals.income[t.category] || 0) + amt;
+    } else if (t.type === 'expense') {
+      totalExpense += amt;
+      categoryTotals.expense[t.category] = (categoryTotals.expense[t.category] || 0) + amt;
+      const dayStr = new Date(t.date).toISOString().slice(0, 10);
+      dailySpend[dayStr] = (dailySpend[dayStr] || 0) + amt;
+    }
+    paymentModeTotals[t.paymentMode] = (paymentModeTotals[t.paymentMode] || 0) + amt;
+  }
+
+  const balance = totalIncome - totalExpense;
+  const spentPercentage = totalIncome > 0 ? Math.min(Math.round((totalExpense / totalIncome) * 100), 100) : 0;
+  const remainingPercentage = totalIncome > 0 ? Math.max(Math.round((balance / totalIncome) * 100), 0) : 0;
+
+  const facet = aggResult[0] || { prev: [], allTime: [] };
+  const prevRow = facet.prev[0];
+  const previousIncome = prevRow ? (prevRow.totalIncome || 0) : 0;
+  const previousExpense = prevRow ? (prevRow.totalExpense || 0) : 0;
+  const previousBalance = previousIncome - previousExpense;
+  const cumulativeBalance = previousBalance + balance;
+
+  const allTimeRow = facet.allTime[0];
+  const allTimeIncome = allTimeRow ? (allTimeRow.totalIncome || 0) : 0;
+  const allTimeExpense = allTimeRow ? (allTimeRow.totalExpense || 0) : 0;
+  const allTimeBalance = allTimeIncome - allTimeExpense;
+
+  const now = new Date();
+  let daysInMonth = 30;
+  let daysLeft = 0;
+  let safeDailyAllowance = 0;
+  if (targetMonth !== 'all' && targetMonth.includes('-')) {
     const [yStr, mStr] = targetMonth.split('-');
-    const targetYear = parseInt(yStr, 10);
-    const targetMonthNum = parseInt(mStr, 10);
-    const daysInMonth = new Date(targetYear, targetMonthNum, 0).getDate();
-
-    let daysLeft = daysInMonth;
-    let safeDailyAllowance = 0;
+    daysInMonth = new Date(parseInt(yStr, 10), parseInt(mStr, 10), 0).getDate();
     if (targetMonth === currentMonth) {
       daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
       if (balance > 0) {
         safeDailyAllowance = Math.round(balance / daysLeft);
       }
-    } else {
-      daysLeft = 0;
     }
+  }
 
-    // Available Distinct Months list for month-switch selector
-    const distinctMonths = await Transaction.distinct('monthYear');
-    if (!distinctMonths.includes(currentMonth)) {
-      distinctMonths.push(currentMonth);
-    }
-    distinctMonths.sort().reverse();
+  const distinctMonths = Array.isArray(distinctMonthsRaw) ? [...distinctMonthsRaw] : [];
+  if (!distinctMonths.includes(currentMonth)) {
+    distinctMonths.push(currentMonth);
+  }
+  distinctMonths.sort().reverse();
 
-    res.json({
-      success: true,
-      data: {
-        month: targetMonth,
-        isCurrentMonth: targetMonth === currentMonth,
-        totalIncome,
-        totalExpense,
-        balance,
-        previousIncome,
-        previousExpense,
-        previousBalance,
-        cumulativeBalance,
-        allTimeIncome,
-        allTimeExpense,
-        allTimeBalance,
-        spentPercentage,
-        remainingPercentage,
-        daysInMonth,
-        daysLeft,
-        safeDailyAllowance,
-        categoryTotals,
-        paymentModeTotals,
-        dailySpend,
-        transactionCount: transactions.length,
-        availableMonths: distinctMonths
-      }
-    });
+  return {
+    summary: {
+      month: targetMonth,
+      isCurrentMonth: targetMonth === currentMonth,
+      totalIncome,
+      totalExpense,
+      balance,
+      previousIncome,
+      previousExpense,
+      previousBalance,
+      cumulativeBalance,
+      allTimeIncome,
+      allTimeExpense,
+      allTimeBalance,
+      spentPercentage,
+      remainingPercentage,
+      daysInMonth,
+      daysLeft,
+      safeDailyAllowance,
+      categoryTotals,
+      paymentModeTotals,
+      dailySpend,
+      transactionCount: transactions.length,
+      availableMonths: distinctMonths
+    },
+    transactions: transactions.slice(0, 200)
+  };
+}
+
+// 6a. Fast Combined Dashboard Endpoint (Summary + Transactions in 1 request)
+app.get('/api/dashboard', async (req, res) => {
+  try {
+    const data = await buildMonthDashboard(req.query.month);
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error generating dashboard:', error);
+    res.status(500).json({ success: false, message: 'Failed to load dashboard', error: error.message });
+  }
+});
+
+// 6. Summary & Analytics (Key Requirement: Monthly Balance, Realtime Deduction)
+app.get('/api/summary', async (req, res) => {
+  try {
+    const { summary } = await buildMonthDashboard(req.query.month);
+    res.json({ success: true, data: summary });
   } catch (error) {
     console.error('Error generating summary:', error);
     res.status(500).json({ success: false, message: 'Failed to generate summary', error: error.message });

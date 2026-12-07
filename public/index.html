@@ -36,7 +36,12 @@
     <!-- Clean Top Header (Matching Reference Photos) -->
     <header class="app-header">
       <div class="header-left">
-        <span class="header-balance-label" id="header-balance-label">BALANCE · OCTOBER 2026</span>
+        <div class="header-label-row">
+          <span class="header-balance-label" id="header-balance-label">BALANCE · OCTOBER 2026</span>
+          <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
+            <span class="sync-dot"></span>Syncing
+          </span>
+        </div>
         <span class="header-balance-val" id="header-balance-val">₹0</span>
       </div>
 
