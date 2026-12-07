@@ -22,8 +22,66 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/css/style.css">
+
+  <!-- Zero-Flash Critical Splash Loader CSS -->
+  <style>
+    body.app-loading {
+      overflow: hidden;
+    }
+    #app-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #080c0a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
+    }
+    #app-loader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+  </style>
 </head>
-<body>
+<body class="app-loading">
+
+  <!-- Full-Screen Splash / Loading Overlay -->
+  <div id="app-loader" role="status" aria-live="polite" aria-label="Loading CashFlow">
+    <div class="loader-content">
+      <div class="loader-logo-wrap">
+        <svg class="loader-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="84" height="84">
+          <defs>
+            <linearGradient id="loaderSquircleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#092218" />
+              <stop offset="50%" stop-color="#051710" />
+              <stop offset="100%" stop-color="#020c08" />
+            </linearGradient>
+            <linearGradient id="loaderNeonGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#5ff493" />
+              <stop offset="40%" stop-color="#3de87c" />
+              <stop offset="100%" stop-color="#22d66c" />
+            </linearGradient>
+          </defs>
+          <rect x="16" y="16" width="992" height="992" rx="224" fill="url(#loaderSquircleBg)" stroke="rgba(61, 232, 124, 0.22)" stroke-width="14" />
+          <path d="M 280 304 L 328 304 L 328 666 L 744 666 L 744 714 L 280 714 Z" fill="url(#loaderNeonGreen)" />
+          <rect x="363" y="428" width="86" height="238" fill="url(#loaderNeonGreen)" />
+          <rect x="485" y="357" width="86" height="309" fill="url(#loaderNeonGreen)" />
+          <rect x="606" y="508" width="85" height="158" fill="url(#loaderNeonGreen)" />
+        </svg>
+      </div>
+      <div class="loader-brand-name">CashFlow</div>
+      <div class="loader-progress-track">
+        <div class="loader-progress-bar"></div>
+      </div>
+      <p id="loader-status-text" class="loader-status-text">Loading your finances...</p>
+    </div>
+  </div>
 
   <!-- Offline Status Banner -->
   <div id="offline-banner" class="offline-banner hidden">

@@ -1212,10 +1212,25 @@ function escapeHtml(str) {
 }
 
 // ========================================================
+// SPLASH LOADER CONTROLLER
+// ========================================================
+
+function hideAppLoader() {
+  const loader = document.getElementById('app-loader');
+  document.body.classList.remove('app-loading');
+  if (!loader || loader.classList.contains('fade-out')) return;
+
+  loader.classList.add('fade-out');
+  setTimeout(() => {
+    loader.style.display = 'none';
+  }, 420);
+}
+
+// ========================================================
 // INITIALIZATION
 // ========================================================
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   // Month Navigator
   document.getElementById('prev-month-btn').addEventListener('click', () => changeMonth(-1));
   document.getElementById('next-month-btn').addEventListener('click', () => changeMonth(1));
@@ -1257,5 +1272,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  refreshAllData();
+  // Initial Load with Splash Cover
+  const loadStart = Date.now();
+  const minDisplayMs = 350;
+  const slowServerTimer = setTimeout(() => {
+    const statusEl = document.getElementById('loader-status-text');
+    if (statusEl) {
+      statusEl.textContent = 'Waking up server, please wait...';
+    }
+  }, 4000);
+
+  try {
+    await refreshAllData();
+  } catch (err) {
+    console.error('Initial load error:', err);
+  } finally {
+    clearTimeout(slowServerTimer);
+    const elapsed = Date.now() - loadStart;
+    const remaining = Math.max(0, minDisplayMs - elapsed);
+    setTimeout(hideAppLoader, remaining);
+  }
 });
