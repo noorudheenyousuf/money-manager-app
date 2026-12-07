@@ -94,13 +94,33 @@
     <!-- Clean Top Header (Matching Reference Photos) -->
     <header class="app-header">
       <div class="header-left">
-        <div class="header-label-row">
-          <span class="header-balance-label" id="header-balance-label">BALANCE · OCTOBER 2026</span>
-          <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
-            <span class="sync-dot"></span>Syncing
-          </span>
+        <div class="header-brand" onclick="switchTab('balance')" title="CashFlow Home">
+          <svg class="header-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" aria-hidden="true">
+            <defs>
+              <linearGradient id="hdrSquircleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#092218" />
+                <stop offset="50%" stop-color="#051710" />
+                <stop offset="100%" stop-color="#020c08" />
+              </linearGradient>
+              <linearGradient id="hdrNeonGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#5ff493" />
+                <stop offset="40%" stop-color="#3de87c" />
+                <stop offset="100%" stop-color="#22d66c" />
+              </linearGradient>
+            </defs>
+            <rect x="16" y="16" width="992" height="992" rx="224" fill="url(#hdrSquircleBg)" stroke="rgba(61, 232, 124, 0.28)" stroke-width="18" />
+            <path d="M 280 304 L 328 304 L 328 666 L 744 666 L 744 714 L 280 714 Z" fill="url(#hdrNeonGreen)" />
+            <rect x="363" y="428" width="86" height="238" fill="url(#hdrNeonGreen)" />
+            <rect x="485" y="357" width="86" height="309" fill="url(#hdrNeonGreen)" />
+            <rect x="606" y="508" width="85" height="158" fill="url(#hdrNeonGreen)" />
+          </svg>
+          <div class="header-brand-text-wrap">
+            <span class="header-brand-name">CashFlow</span>
+            <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
+              <span class="sync-dot"></span>Syncing
+            </span>
+          </div>
         </div>
-        <span class="header-balance-val" id="header-balance-val">₹0</span>
       </div>
 
       <div class="header-right">
@@ -410,69 +430,75 @@
 
   <!-- ================= ADD / EDIT TRANSACTION MODAL ================= -->
   <div id="tx-modal" class="modal-backdrop hidden">
-    <div class="modal-dialog">
+    <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
         <h3 id="modal-title" class="modal-title">Add Expense</h3>
-        <button class="modal-close-btn" onclick="closeTxModal()">✕</button>
+        <button type="button" class="modal-close-btn" onclick="closeTxModal()" aria-label="Close">✕</button>
       </div>
 
       <form id="tx-form" onsubmit="handleTxSubmit(event)">
         <input type="hidden" id="form-tx-id" value="">
-        
+        <input type="hidden" id="form-category" value="Transport" required>
+
         <!-- Income vs Expense Switcher Tabs inside Modal -->
         <div class="modal-type-switcher">
           <button type="button" id="tab-btn-expense" class="type-tab-btn active" onclick="setModalType('expense')">
-            - Spent
+            − Spent
           </button>
           <button type="button" id="tab-btn-income" class="type-tab-btn" onclick="setModalType('income')">
             + Income
           </button>
         </div>
 
-        <!-- Big Amount Input with Indian Rupee Symbol -->
+        <!-- Big Centered Amount Input with Indian Rupee Symbol -->
         <div class="form-group amount-group">
-          <label class="form-label" for="form-amount">Amount (Rupees)</label>
-          <div class="amount-input-wrap">
+          <label class="form-label" for="form-amount">AMOUNT</label>
+          <div class="amount-input-wrap" onclick="document.getElementById('form-amount').focus()">
             <span class="rupee-symbol">₹</span>
             <input type="number" id="form-amount" step="any" min="1" placeholder="0" required class="amount-input" autofocus>
           </div>
         </div>
 
-        <!-- Category Selector -->
+        <!-- Category 3x3 Tile Grid -->
         <div class="form-group">
-          <label class="form-label" for="form-category">Category</label>
-          <select id="form-category" required class="form-select">
-            <!-- Populated dynamically based on type -->
-          </select>
-          <!-- Quick category chips for fast tap on mobile -->
-          <div id="category-chips-row" class="chips-row"></div>
+          <label class="form-label">CATEGORY</label>
+          <div id="category-chips-row" class="category-tile-grid"></div>
         </div>
 
-        <!-- Payment Mode Selector -->
+        <!-- Payment Method 2x2 Grid -->
         <div class="form-group">
-          <label class="form-label">Payment Method</label>
+          <label class="form-label">PAYMENT METHOD</label>
           <div class="payment-mode-chips">
             <label class="mode-chip"><input type="radio" name="paymentMode" value="UPI" checked><span>⚡ UPI</span></label>
             <label class="mode-chip"><input type="radio" name="paymentMode" value="Cash"><span>💵 Cash</span></label>
             <label class="mode-chip"><input type="radio" name="paymentMode" value="Card"><span>💳 Card</span></label>
-            <label class="mode-chip"><input type="radio" name="paymentMode" value="Net Banking"><span>🏦 Net Banking</span></label>
+            <label class="mode-chip"><input type="radio" name="paymentMode" value="Bank Transfer"><span>🏛️ Bank</span></label>
           </div>
         </div>
 
-        <!-- Date Input -->
+        <!-- Formatted Date Picker Row -->
         <div class="form-group">
-          <label class="form-label" for="form-date">Date</label>
-          <input type="date" id="form-date" required class="form-input">
+          <label class="form-label" for="form-date">DATE</label>
+          <div class="date-input-wrap" onclick="openModalDatePicker()">
+            <span id="form-date-display" class="date-display-text">07 Dec 2026</span>
+            <svg class="date-calendar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <input type="date" id="form-date" required class="date-native-input" onchange="updateModalDateDisplay()">
+          </div>
         </div>
 
         <!-- Note / Description -->
         <div class="form-group">
-          <label class="form-label" for="form-notes">Note / Description (Optional)</label>
-          <input type="text" id="form-notes" placeholder="e.g. Transport, Hadya, DMart Groceries" maxlength="150" class="form-input">
+          <label class="form-label" for="form-notes">NOTE (OPTIONAL)</label>
+          <input type="text" id="form-notes" placeholder="e.g. Auto fare, Lunch..." maxlength="150" class="form-input">
         </div>
 
-        <!-- Submit Button -->
-        <div class="modal-footer">
+        <!-- Equal 50/50 Action Buttons -->
+        <div class="modal-footer modal-footer-grid">
           <button type="button" class="btn btn-secondary" onclick="closeTxModal()">Cancel</button>
           <button type="submit" id="form-submit-btn" class="btn btn-primary">Save Expense</button>
         </div>

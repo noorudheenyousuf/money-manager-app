@@ -9,20 +9,19 @@ const CATEGORIES = {
     { name: 'Business', icon: '🏢' },
     { name: 'Investment', icon: '📈' },
     { name: 'Rental', icon: '🏠' },
-    { name: 'Hadya / Gift', icon: '✨' },
-    { name: 'Other Income', icon: '➕' }
+    { name: 'Hadya', icon: '✨' },
+    { name: 'Others', icon: '➕' }
   ],
   expense: [
     { name: 'Transport', icon: '🛺' },
-    { name: 'Food & Dining', icon: '🍔' },
+    { name: 'Food', icon: '🍔' },
     { name: 'Groceries', icon: '🛒' },
-    { name: 'Rent & Housing', icon: '🏠' },
-    { name: 'Bills & Utilities', icon: '💡' },
+    { name: 'Rent', icon: '🏠' },
+    { name: 'Bill', icon: '💡' },
     { name: 'Shopping', icon: '🛍️' },
-    { name: 'Health & Medical', icon: '💊' },
-    { name: 'Entertainment', icon: '🎬' },
-    { name: 'Something else', icon: '✨' },
-    { name: 'Other', icon: '📦' }
+    { name: 'Health', icon: '💊' },
+    { name: 'Trip', icon: '✈️' },
+    { name: 'Others', icon: '📦' }
   ]
 };
 
@@ -69,12 +68,40 @@ function getMonthYearFormatted(myStr, format = 'long') {
 
 function getCategoryIcon(type, categoryName) {
   const list = CATEGORIES[type] || CATEGORIES.expense;
-  const match = list.find(c => c.name.toLowerCase() === (categoryName || '').toLowerCase());
+  const lower = (categoryName || '').toLowerCase();
+  const match = list.find(c => c.name.toLowerCase() === lower);
   if (match) return match.icon;
-  if (categoryName && categoryName.toLowerCase().includes('transport')) return '🛺';
-  if (categoryName && categoryName.toLowerCase().includes('salary')) return '💼';
-  if (categoryName && categoryName.toLowerCase().includes('hadya')) return '✨';
+  if (lower.includes('transport')) return '🛺';
+  if (lower.includes('food')) return '🍔';
+  if (lower.includes('grocer')) return '🛒';
+  if (lower.includes('rent') || lower.includes('housing')) return '🏠';
+  if (lower.includes('bill') || lower.includes('utilit')) return '💡';
+  if (lower.includes('shop')) return '🛍️';
+  if (lower.includes('health') || lower.includes('medical')) return '💊';
+  if (lower.includes('trip') || lower.includes('travel') || lower.includes('fun') || lower.includes('entertainment')) return '✈️';
+  if (lower.includes('salary')) return '💼';
+  if (lower.includes('hadya') || lower.includes('gift')) return '✨';
   return type === 'income' ? '💰' : '📦';
+}
+
+function normalizeLegacyCategory(type, categoryName) {
+  if (!categoryName) return null;
+  const list = CATEGORIES[type] || CATEGORIES.expense;
+  const exact = list.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+  if (exact) return exact.name;
+  const lower = categoryName.toLowerCase();
+  if (type === 'expense') {
+    if (lower.includes('food')) return 'Food';
+    if (lower.includes('rent') || lower.includes('housing')) return 'Rent';
+    if (lower.includes('bill') || lower.includes('utilit')) return 'Bill';
+    if (lower.includes('health') || lower.includes('medical')) return 'Health';
+    if (lower.includes('trip') || lower.includes('travel') || lower.includes('fun') || lower.includes('entertainment')) return 'Trip';
+    if (lower.includes('other') || lower.includes('something')) return 'Others';
+  } else {
+    if (lower.includes('hadya') || lower.includes('gift')) return 'Hadya';
+    if (lower.includes('other')) return 'Others';
+  }
+  return list[0].name;
 }
 
 function showToast(message, type = 'success') {
@@ -230,28 +257,7 @@ async function fetchTransactions() {
 // ========================================================
 
 function renderHeader() {
-  const sum = state.summary || { balance: 0, cumulativeBalance: 0, previousBalance: 0 };
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
   const monthShort = getMonthYearFormatted(state.currentMonth, 'short');
-  const isTotal = state.balanceMode === 'total';
-
-  const totalInHand = sum.cumulativeBalance !== undefined 
-    ? sum.cumulativeBalance 
-    : (sum.balance + (sum.previousBalance || 0));
-  const displayVal = isTotal ? totalInHand : sum.balance;
-
-  // Header Title & Balance
-  document.getElementById('header-balance-label').textContent = isTotal 
-    ? 'TOTAL BALANCE · IN HAND' 
-    : `BALANCE · ${monthLong}`;
-  
-  const headerValEl = document.getElementById('header-balance-val');
-  headerValEl.textContent = formatRupees(displayVal);
-  if (displayVal < 0) {
-    headerValEl.classList.add('text-danger');
-  } else {
-    headerValEl.classList.remove('text-danger');
-  }
 
   // Month Navigator Pill `< Oct 26 >`
   document.getElementById('current-month-display').textContent = monthShort;
@@ -919,6 +925,34 @@ function changeMonth(delta) {
 // 6. ADD / EDIT TRANSACTION MODALS
 // ========================================================
 
+function updateModalDateDisplay() {
+  const input = document.getElementById('form-date');
+  const display = document.getElementById('form-date-display');
+  if (!input || !display) return;
+  if (!input.value) {
+    display.textContent = 'Select date';
+    return;
+  }
+  const [y, m, d] = input.value.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  display.textContent = dt.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+window.updateModalDateDisplay = updateModalDateDisplay;
+
+function openModalDatePicker() {
+  const input = document.getElementById('form-date');
+  if (!input) return;
+  if (typeof input.showPicker === 'function') {
+    try { input.showPicker(); return; } catch (_) {}
+  }
+  input.focus();
+}
+window.openModalDatePicker = openModalDatePicker;
+
 function openAddModal(type = 'expense') {
   state.editingTxId = null;
   state.modalType = type;
@@ -928,9 +962,13 @@ function openAddModal(type = 'expense') {
   document.getElementById('form-tx-id').value = '';
   document.getElementById('form-amount').value = '';
   document.getElementById('form-notes').value = '';
-  
+
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('form-date').value = today;
+  updateModalDateDisplay();
+
+  const upiRadio = document.querySelector('input[name="paymentMode"][value="UPI"]');
+  if (upiRadio) upiRadio.checked = true;
 
   setModalType(type);
   document.getElementById('tx-modal').classList.remove('hidden');
@@ -959,10 +997,14 @@ function openEditModal(id) {
   const mm = String(txDate.getMonth() + 1).padStart(2, '0');
   const dd = String(txDate.getDate()).padStart(2, '0');
   document.getElementById('form-date').value = `${yyyy}-${mm}-${dd}`;
+  updateModalDateDisplay();
 
+  const normalizedMode = (tx.paymentMode === 'Net Banking' || tx.paymentMode === 'Bank Transfer')
+    ? 'Bank Transfer'
+    : (tx.paymentMode || 'UPI');
   const radios = document.getElementsByName('paymentMode');
   for (let r of radios) {
-    if (r.value === (tx.paymentMode || 'UPI')) r.checked = true;
+    if (r.value === normalizedMode) r.checked = true;
   }
 
   setModalType(tx.type, tx.category);
@@ -1051,45 +1093,45 @@ function setModalType(type, selectedCategory = null) {
   const btnIncome = document.getElementById('tab-btn-income');
   const btnExpense = document.getElementById('tab-btn-expense');
   const submitBtn = document.getElementById('form-submit-btn');
+  const modalTitle = document.getElementById('modal-title');
 
   if (type === 'income') {
     btnIncome.classList.add('active');
     btnExpense.classList.remove('active');
     submitBtn.className = 'btn btn-primary';
     submitBtn.textContent = state.editingTxId ? 'Update Income' : 'Save Income';
+    if (modalTitle) modalTitle.textContent = state.editingTxId ? 'Edit Income' : 'Add Income';
   } else {
     btnExpense.classList.add('active');
     btnIncome.classList.remove('active');
     submitBtn.className = 'btn btn-primary';
     submitBtn.textContent = state.editingTxId ? 'Update Expense' : 'Save Expense';
+    if (modalTitle) modalTitle.textContent = state.editingTxId ? 'Edit Expense' : 'Add Expense';
   }
 
-  const categorySelect = document.getElementById('form-category');
+  const categoryInput = document.getElementById('form-category');
   const chipsRow = document.getElementById('category-chips-row');
   const catList = CATEGORIES[type] || CATEGORIES.expense;
+  const activeCat = normalizeLegacyCategory(type, selectedCategory) || catList[0].name;
 
-  categorySelect.innerHTML = catList.map(c => 
-    `<option value="${c.name}">${c.icon} ${c.name}</option>`
-  ).join('');
-
-  if (selectedCategory) {
-    categorySelect.value = selectedCategory;
-  }
+  categoryInput.value = activeCat;
 
   chipsRow.innerHTML = catList.map(c => `
-    <button type="button" class="chip-btn ${categorySelect.value === c.name ? 'selected' : ''}" 
+    <button type="button" class="category-tile-btn ${activeCat === c.name ? 'selected' : ''}" 
+            data-category="${escapeHtml(c.name)}"
             onclick="selectCategoryChip('${c.name}')">
-      ${c.icon} ${c.name}
+      <span class="category-tile-icon">${c.icon}</span>
+      <span class="category-tile-label">${escapeHtml(c.name)}</span>
     </button>
   `).join('');
 }
 window.setModalType = setModalType;
 
 function selectCategoryChip(catName) {
-  const select = document.getElementById('form-category');
-  select.value = catName;
-  document.querySelectorAll('#category-chips-row .chip-btn').forEach(btn => {
-    btn.classList.toggle('selected', btn.textContent.includes(catName));
+  const input = document.getElementById('form-category');
+  if (input) input.value = catName;
+  document.querySelectorAll('#category-chips-row .category-tile-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.category === catName);
   });
 }
 window.selectCategoryChip = selectCategoryChip;
