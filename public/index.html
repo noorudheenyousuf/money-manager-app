@@ -262,7 +262,7 @@
             <span class="ledgers-isolated-pill">Not in main balance</span>
           </div>
           <div class="ledgers-launcher-grid">
-            <button type="button" class="ledger-launcher-card vault-card" onclick="openLedgersView('vault')">
+            <button type="button" class="ledger-launcher-card vault-card" onclick="switchTab('vault')">
               <div class="ledger-launcher-icon vault-icon-bg">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="4" width="18" height="16" rx="2"/>
@@ -272,12 +272,12 @@
               </div>
               <div class="ledger-launcher-info">
                 <span class="ledger-launcher-title">Savings Vault</span>
-                <span id="home-vault-total-sub" class="ledger-launcher-sub">₹0 saved</span>
+                <span id="home-vault-total-sub" class="ledger-launcher-sub">0 cards</span>
               </div>
               <svg class="ledger-launcher-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
 
-            <button type="button" class="ledger-launcher-card debt-card" onclick="openLedgersView('debts')">
+            <button type="button" class="ledger-launcher-card debt-card" onclick="switchTab('debts')">
               <div class="ledger-launcher-icon debt-icon-bg">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M16 3l4 4-4 4"/>
@@ -477,126 +477,93 @@
 
       </section>
 
-      <!-- ================= SEPARATE LEDGERS VIEW (SAVINGS VAULT & LEND/BORROW) ================= -->
-      <section id="view-ledgers" class="app-view">
+      <!-- ================= SEPARATE PAGE: SAVINGS VAULT (INDIVIDUAL CARDS) ================= -->
+      <section id="view-vault" class="app-view">
 
-        <!-- Top Sub-View Bar -->
         <div class="ledgers-top-bar">
           <button type="button" class="ledgers-back-btn" onclick="switchTab('balance')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             <span>Home</span>
           </button>
-          <span class="ledgers-isolated-pill">Separate from main balance</span>
-        </div>
-
-        <!-- Segmented Switcher -->
-        <div class="ledgers-segmented-tabs mt-2">
-          <button type="button" id="ledger-tab-vault" class="ledger-seg-btn active" onclick="switchLedgerSubTab('vault')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>Savings Vault</span>
-          </button>
-          <button type="button" id="ledger-tab-debts" class="ledger-seg-btn" onclick="switchLedgerSubTab('debts')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            <span>Lend &amp; Borrow</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openVaultCardModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Card</span>
           </button>
         </div>
 
-        <!-- PANEL 1: SAVINGS & SAFEKEEPING VAULT -->
-        <div id="ledger-panel-vault" class="ledger-panel mt-3">
-          <div class="focused-hero-card">
-            <div class="hero-card-header-row">
-              <span class="hero-card-tag">SAVINGS &amp; SAFEKEEPING VAULT</span>
-              <span id="vault-entries-count" class="entries-badge">0 entries</span>
-            </div>
-            <div class="hero-amount-wrap">
-              <div class="hero-amount-group">
-                <h1 id="vault-total-val" class="hero-balance-amount">₹0</h1>
-                <span class="hero-balance-sub">Total saved &amp; kept safe</span>
+        <div class="vault-page-header mt-2">
+          <h2 class="section-title">Savings Vault</h2>
+          <span class="ledgers-isolated-pill">Not in main balance</span>
+        </div>
+
+        <div id="vault-cards-list" class="vault-cards-grid mt-3">
+          <!-- Populated via JS: Individual cards per topic/person -->
+        </div>
+
+      </section>
+
+      <!-- ================= SEPARATE PAGE: LEND & BORROW ================= -->
+      <section id="view-debts" class="app-view">
+
+        <div class="ledgers-top-bar">
+          <button type="button" class="ledgers-back-btn" onclick="switchTab('balance')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Home</span>
+          </button>
+          <span class="ledgers-isolated-pill">Not in main balance</span>
+        </div>
+
+        <div class="focused-hero-card mt-2">
+          <div class="hero-card-header-row">
+            <span class="hero-card-tag">LEND &amp; BORROW</span>
+            <span id="debts-pending-count" class="entries-badge">0 pending</span>
+          </div>
+
+          <div class="hero-dual-grid mt-2">
+            <div class="hero-stat-card income-stat">
+              <div class="stat-header">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                <span>TO RECEIVE</span>
               </div>
+              <div id="debts-receive-val" class="stat-amount">₹0</div>
             </div>
-            <div class="hero-btn-stack">
-              <button type="button" class="btn btn-hero-income" onclick="openVaultModal('add')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Add / Save</span>
-              </button>
-              <button type="button" class="btn btn-hero-expense" onclick="openVaultModal('withdraw')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Withdraw</span>
-              </button>
+
+            <div class="hero-stat-card expense-stat">
+              <div class="stat-header">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
+                <span>TO PAY</span>
+              </div>
+              <div id="debts-pay-val" class="stat-amount">₹0</div>
             </div>
           </div>
 
-          <!-- Label Breakdown Filter Chips -->
-          <div id="vault-label-chips" class="spending-chips-row mt-3">
+          <div class="hero-btn-stack mt-3">
+            <button type="button" class="btn btn-hero-income" onclick="openDebtModal('lent')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              <span>Lend</span>
+            </button>
+            <button type="button" class="btn btn-hero-expense" onclick="openDebtModal('borrowed')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
+              <span>Borrow</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Debt Filter Chips -->
+        <div id="debts-filter-chips" class="spending-chips-row mt-3">
+          <button type="button" class="chip-pill active" onclick="setDebtFilter('all')">All</button>
+          <button type="button" class="chip-pill" onclick="setDebtFilter('lent')">Lend</button>
+          <button type="button" class="chip-pill" onclick="setDebtFilter('borrowed')">Borrow</button>
+          <button type="button" class="chip-pill" onclick="setDebtFilter('settled')">Settled</button>
+        </div>
+
+        <!-- Debt Entries List -->
+        <div class="activity-section-card mt-2">
+          <div class="activity-header">
+            <h3 class="section-title">Records</h3>
+          </div>
+          <div id="debts-entries-list" class="activity-list">
             <!-- Populated via JS -->
-          </div>
-
-          <!-- Vault Entries List -->
-          <div class="activity-section-card mt-2">
-            <div class="activity-header">
-              <h3 class="section-title">Vault entries</h3>
-              <span id="vault-filtered-balance" class="entries-badge"></span>
-            </div>
-            <div id="vault-entries-list" class="activity-list">
-              <!-- Populated via JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- PANEL 2: LEND & BORROW TRACKER -->
-        <div id="ledger-panel-debts" class="ledger-panel hidden mt-3">
-          <div class="focused-hero-card">
-            <div class="hero-card-header-row">
-              <span class="hero-card-tag">LEND &amp; BORROW TRACKER</span>
-              <span id="debts-pending-count" class="entries-badge">0 pending</span>
-            </div>
-
-            <div class="hero-dual-grid mt-2">
-              <div class="hero-stat-card income-stat">
-                <div class="stat-header">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                  <span>TO RECEIVE</span>
-                </div>
-                <div id="debts-receive-val" class="stat-amount">₹0</div>
-              </div>
-
-              <div class="hero-stat-card expense-stat">
-                <div class="stat-header">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                  <span>TO PAY</span>
-                </div>
-                <div id="debts-pay-val" class="stat-amount">₹0</div>
-              </div>
-            </div>
-
-            <div class="hero-btn-stack mt-3">
-              <button type="button" class="btn btn-hero-income" onclick="openDebtModal('lent')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <span>I Lent (To Get)</span>
-              </button>
-              <button type="button" class="btn btn-hero-expense" onclick="openDebtModal('borrowed')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                <span>I Borrowed (To Pay)</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Debt Filter Chips -->
-          <div id="debts-filter-chips" class="spending-chips-row mt-3">
-            <button type="button" class="chip-pill active" onclick="setDebtFilter('all')">All</button>
-            <button type="button" class="chip-pill" onclick="setDebtFilter('lent')">To Receive</button>
-            <button type="button" class="chip-pill" onclick="setDebtFilter('borrowed')">To Pay</button>
-            <button type="button" class="chip-pill" onclick="setDebtFilter('settled')">Settled</button>
-          </div>
-
-          <!-- Debt Entries List -->
-          <div class="activity-section-card mt-2">
-            <div class="activity-header">
-              <h3 class="section-title">Records</h3>
-            </div>
-            <div id="debts-entries-list" class="activity-list">
-              <!-- Populated via JS -->
-            </div>
           </div>
         </div>
 
@@ -856,53 +823,33 @@
     </div>
   </div>
 
-  <!-- ================= ADD / EDIT VAULT ENTRY MODAL ================= -->
-  <div id="vault-modal" class="modal-backdrop hidden">
+  <!-- ================= CREATE / EDIT VAULT CARD MODAL ================= -->
+  <div id="vault-card-modal" class="modal-backdrop hidden">
     <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
-        <h3 id="vault-modal-title" class="modal-title">Add to Savings Vault</h3>
-        <button type="button" class="modal-close-btn" onclick="closeVaultModal()" aria-label="Close">✕</button>
+        <h3 id="vault-card-modal-title" class="modal-title">New Vault Card</h3>
+        <button type="button" class="modal-close-btn" onclick="closeVaultCardModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="vault-form" onsubmit="handleVaultSubmit(event)">
-        <input type="hidden" id="vault-form-id" value="">
+      <form id="vault-card-form" onsubmit="handleVaultCardSubmit(event)">
+        <input type="hidden" id="vault-card-form-id" value="">
 
-        <div class="modal-type-switcher">
-          <button type="button" id="vault-tab-add" class="type-tab-btn active" onclick="setVaultModalType('add')">
-            + Add / Save
-          </button>
-          <button type="button" id="vault-tab-withdraw" class="type-tab-btn" onclick="setVaultModalType('withdraw')">
-            − Withdraw
-          </button>
+        <div class="form-group">
+          <label class="form-label" for="vault-card-form-name">NAME / PURPOSE</label>
+          <input type="text" id="vault-card-form-name" placeholder="e.g. Umma, Aniyan, Gold, Savings..." maxlength="40" required class="form-input">
         </div>
 
         <div class="form-group amount-group">
-          <label class="form-label" for="vault-form-amount">AMOUNT</label>
-          <div class="amount-input-wrap" onclick="document.getElementById('vault-form-amount').focus()">
+          <label class="form-label" for="vault-card-form-balance">CURRENT AMOUNT</label>
+          <div class="amount-input-wrap" onclick="document.getElementById('vault-card-form-balance').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="vault-form-amount" step="any" min="1" placeholder="0" required class="amount-input">
+            <input type="number" id="vault-card-form-balance" step="any" min="0" placeholder="0" class="amount-input">
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="vault-form-title">SAVED FOR / GIVEN BY</label>
-          <input type="text" id="vault-form-title" placeholder="e.g. Umma, Gold Fund, Emergency..." maxlength="40" required class="form-input">
-          <div id="vault-quick-labels" class="quick-label-chips mt-2"></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="vault-form-date">DATE</label>
-          <input type="date" id="vault-form-date" required class="form-input">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="vault-form-notes">NOTE (OPTIONAL)</label>
-          <input type="text" id="vault-form-notes" placeholder="e.g. Kept safe for Umma..." maxlength="150" class="form-input">
-        </div>
-
         <div class="modal-footer modal-footer-grid">
-          <button type="button" class="btn btn-secondary" onclick="closeVaultModal()">Cancel</button>
-          <button type="submit" id="vault-submit-btn" class="btn btn-primary">Save Entry</button>
+          <button type="button" class="btn btn-secondary" onclick="closeVaultCardModal()">Cancel</button>
+          <button type="submit" id="vault-card-submit-btn" class="btn btn-primary">Create Card</button>
         </div>
       </form>
     </div>
@@ -912,7 +859,7 @@
   <div id="debt-modal" class="modal-backdrop hidden">
     <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
-        <h3 id="debt-modal-title" class="modal-title">Add Lend / Borrow</h3>
+        <h3 id="debt-modal-title" class="modal-title">Lend / Borrow</h3>
         <button type="button" class="modal-close-btn" onclick="closeDebtModal()" aria-label="Close">✕</button>
       </div>
 
@@ -921,10 +868,10 @@
 
         <div class="modal-type-switcher">
           <button type="button" id="debt-tab-lent" class="type-tab-btn active" onclick="setDebtModalType('lent')">
-            To Receive (Lent)
+            Lend
           </button>
           <button type="button" id="debt-tab-borrowed" class="type-tab-btn" onclick="setDebtModalType('borrowed')">
-            To Pay (Borrowed)
+            Borrow
           </button>
         </div>
 

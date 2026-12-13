@@ -8,6 +8,7 @@ const Transaction = require('./models/Transaction');
 const Category = require('./models/Category');
 const Budget = require('./models/Budget');
 const VaultEntry = require('./models/VaultEntry');
+const VaultCard = require('./models/VaultCard');
 const DebtEntry = require('./models/DebtEntry');
 
 const app = express();
@@ -235,12 +236,12 @@ async function buildMonthDashboard(requestedMonth) {
     Transaction.distinct('monthYear'),
     Category.find().sort({ createdAt: 1 }).lean(),
     Budget.find({ monthYear: 'default' }).lean(),
-    VaultEntry.aggregate([
+    VaultCard.aggregate([
       {
         $group: {
           _id: null,
-          totalAdded: { $sum: { $cond: [{ $eq: ['$entryType', 'add'] }, '$amount', 0] } },
-          totalWithdrawn: { $sum: { $cond: [{ $eq: ['$entryType', 'withdraw'] }, '$amount', 0] } }
+          vaultTotal: { $sum: '$balance' },
+          vaultCardCount: { $sum: 1 }
         }
       }
     ]),
@@ -320,10 +321,11 @@ async function buildMonthDashboard(requestedMonth) {
     }
   }
 
-  const vRow = vaultAgg[0] || { totalAdded: 0, totalWithdrawn: 0 };
+  const vRow = vaultAgg[0] || { vaultTotal: 0, vaultCardCount: 0 };
   const dRow = debtAgg[0] || { totalToReceive: 0, totalToPay: 0 };
   const ledgerSummary = {
-    vaultTotal: (vRow.totalAdded || 0) - (vRow.totalWithdrawn || 0),
+    vaultTotal: vRow.vaultTotal || 0,
+    vaultCardCount: vRow.vaultCardCount || 0,
     totalToReceive: dRow.totalToReceive || 0,
     totalToPay: dRow.totalToPay || 0
   };
@@ -736,6 +738,108 @@ app.delete('/api/vault/:id', async (req, res) => {
   } catch (error) {
     console.error('Error deleting vault entry:', error);
     res.status(500).json({ success: false, message: 'Failed to delete vault entry', error: error.message });
+  }
+});
+
+// ==========================================
+// 12B. VAULT CARDS API (Individual Topic/Person Cards)
+// ==========================================
+
+app.get('/api/vault/cards', async (req, res) => {
+  try {
+    const cards = await VaultCard.find().sort({ createdAt: -1 }).lean();
+    res.json({ success: true, data: cards });
+  } catch (error) {
+    console.error('Error fetching vault cards:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch vault cards', error: error.message });
+  }
+});
+
+app.post('/api/vault/cards', async (req, res) => {
+  try {
+    const { name, balance = 0 } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Card name is required' });
+    }
+    const numBal = parseFloat(balance) || 0;
+    if (numBal < 0) {
+      return res.status(400).json({ success: false, message: 'Amount cannot be negative' });
+    }
+    const card = new VaultCard({ name: name.trim(), balance: numBal });
+    const saved = await card.save();
+    res.status(201).json({ success: true, data: saved });
+  } catch (error) {
+    console.error('Error creating vault card:', error);
+    res.status(500).json({ success: false, message: 'Failed to create card', error: error.message });
+  }
+});
+
+app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
+  try {
+    const { action, amount } = req.body;
+    if (!['add', 'withdraw'].includes(action)) {
+      return res.status(400).json({ success: false, message: 'Action must be "add" or "withdraw"' });
+    }
+    const numAmt = parseFloat(amount);
+    if (isNaN(numAmt) || numAmt <= 0) {
+      return res.status(400).json({ success: false, message: 'Amount must be greater than zero' });
+    }
+
+    const card = await VaultCard.findById(req.params.id);
+    if (!card) {
+      return res.status(404).json({ success: false, message: 'Card not found' });
+    }
+
+    if (action === 'withdraw' && numAmt > card.balance) {
+      return res.status(400).json({ success: false, message: `Insufficient balance in ${card.name} (₹${card.balance})` });
+    }
+
+    card.balance = action === 'add' ? card.balance + numAmt : card.balance - numAmt;
+    const saved = await card.save();
+    res.json({ success: true, data: saved });
+  } catch (error) {
+    console.error('Error adjusting vault card:', error);
+    res.status(500).json({ success: false, message: 'Failed to update card balance', error: error.message });
+  }
+});
+
+app.put('/api/vault/cards/:id', async (req, res) => {
+  try {
+    const { name, balance } = req.body;
+    const updateData = {};
+    if (name !== undefined) {
+      if (!name.trim()) return res.status(400).json({ success: false, message: 'Card name cannot be empty' });
+      updateData.name = name.trim();
+    }
+    if (balance !== undefined) {
+      const numBal = parseFloat(balance);
+      if (isNaN(numBal) || numBal < 0) {
+        return res.status(400).json({ success: false, message: 'Balance cannot be negative' });
+      }
+      updateData.balance = numBal;
+    }
+
+    const updated = await VaultCard.findByIdAndUpdate(req.params.id, updateData, { new: true, runValidators: true });
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Card not found' });
+    }
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error updating vault card:', error);
+    res.status(500).json({ success: false, message: 'Failed to update card', error: error.message });
+  }
+});
+
+app.delete('/api/vault/cards/:id', async (req, res) => {
+  try {
+    const deleted = await VaultCard.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Card not found' });
+    }
+    res.json({ success: true, message: 'Card deleted', data: deleted });
+  } catch (error) {
+    console.error('Error deleting vault card:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete card', error: error.message });
   }
 });
 

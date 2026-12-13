@@ -2262,6 +2262,160 @@ body {
   background: rgba(34, 197, 94, 0.15);
 }
 
+/* Individual Savings Vault Cards + Inline Add/Withdraw */
+.vault-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.vault-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vault-item-card {
+  background: linear-gradient(160deg, #131c17 0%, #0d1410 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vault-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vault-item-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-item-amount {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.vault-item-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.vault-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.vault-act-btn:active {
+  transform: scale(0.97);
+}
+
+.vault-act-btn.add-btn {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.28);
+  color: var(--color-emerald-light);
+}
+
+.vault-act-btn.withdraw-btn {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.25);
+  color: #fb7185;
+}
+
+.vault-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.vault-inline-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: #0a110d;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0 10px;
+}
+
+.vault-inline-input-wrap.is-add { border-color: rgba(34, 197, 94, 0.65); }
+.vault-inline-input-wrap.is-withdraw { border-color: rgba(244, 63, 94, 0.65); }
+
+.vault-inline-rupee {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.vault-inline-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 10px 4px;
+  color: var(--text-main);
+  font-size: 0.95rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.vault-inline-confirm {
+  background: var(--color-emerald);
+  color: #06190e;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.vault-inline-confirm.is-withdraw {
+  background: var(--color-rose);
+  color: #fff;
+}
+
+.vault-inline-cancel {
+  background: #17221c;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 /* Desktop Centering */
 @media (min-width: 768px) {
   body {
