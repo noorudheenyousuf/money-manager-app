@@ -57,7 +57,19 @@ const state = {
   summary: null,
   customCategories: [],
   budgets: {},
-  activeTab: 'balance', // 'balance' | 'spending' | 'budgets' | 'summary'
+  ledgerSummary: { vaultTotal: 0, totalToReceive: 0, totalToPay: 0 },
+  vaultEntries: [],
+  vaultByLabel: {},
+  vaultTotalSaved: 0,
+  vaultLabelFilter: 'all',
+  vaultModalType: 'add',
+  debtEntries: [],
+  debtTotalToReceive: 0,
+  debtTotalToPay: 0,
+  debtFilter: 'all',
+  debtModalType: 'lent',
+  activeLedgerTab: 'vault', // 'vault' | 'debts'
+  activeTab: 'balance', // 'balance' | 'spending' | 'budgets' | 'summary' | 'ledgers'
   filterCategory: 'all',
   searchQuery: '',
   modalType: 'expense',
@@ -65,6 +77,7 @@ const state = {
   returnToTxModalAfterCatCreate: false,
   editingTxId: null,
   pendingDeleteId: null,
+  pendingDeleteKind: 'tx', // 'tx' | 'vault' | 'debt'
   balanceMode: localStorage.getItem('cashflow_balance_mode') || 'month' // 'month' | 'total'
 };
 
@@ -227,6 +240,10 @@ function hydrateFromCache(month) {
     if (cachedBudgets) {
       state.budgets = JSON.parse(cachedBudgets);
     }
+    const cachedLedgerSummary = localStorage.getItem('cashflow_ledger_summary');
+    if (cachedLedgerSummary) {
+      state.ledgerSummary = JSON.parse(cachedLedgerSummary);
+    }
   } catch (_) {}
   return hasCache;
 }
@@ -237,6 +254,7 @@ function renderAllViews() {
   renderSpendingView();
   renderBudgetsView();
   renderSummaryView();
+  renderHomeLedgerCards();
 
   const incomeModal = document.getElementById('income-entries-modal');
   if (incomeModal && !incomeModal.classList.contains('hidden')) {
@@ -275,6 +293,10 @@ async function refreshAllData() {
       if (payload.data.budgets && typeof payload.data.budgets === 'object') {
         state.budgets = payload.data.budgets;
         localStorage.setItem('cashflow_budgets', JSON.stringify(state.budgets));
+      }
+      if (payload.data.ledgerSummary) {
+        state.ledgerSummary = payload.data.ledgerSummary;
+        localStorage.setItem('cashflow_ledger_summary', JSON.stringify(state.ledgerSummary));
       }
       if (state.summary && state.summary.availableMonths) {
         state.availableMonths = state.summary.availableMonths;
@@ -1400,6 +1422,8 @@ function switchTab(tabName) {
     renderBudgetsView();
   } else if (tabName === 'summary') {
     renderSummaryView();
+  } else if (tabName === 'ledgers') {
+    refreshLedgersData();
   } else {
     renderBalanceView();
   }
@@ -1712,33 +1736,555 @@ async function handleTxSubmit(e) {
 }
 window.handleTxSubmit = handleTxSubmit;
 
-// Delete Transactions
+// Delete Transactions / Vault / Debt (with Confirmation Modal)
 function confirmDeleteTx(id) {
   state.pendingDeleteId = id;
+  state.pendingDeleteKind = 'tx';
+  document.getElementById('delete-modal-title').textContent = 'Delete Transaction';
+  document.getElementById('delete-modal-message').textContent =
+    'Are you sure you want to delete this transaction? Your remaining balance will automatically recalculate.';
   document.getElementById('delete-modal').classList.remove('hidden');
 }
 window.confirmDeleteTx = confirmDeleteTx;
 
+function confirmDeleteVault(id) {
+  state.pendingDeleteId = id;
+  state.pendingDeleteKind = 'vault';
+  document.getElementById('delete-modal-title').textContent = 'Delete Vault Entry';
+  document.getElementById('delete-modal-message').textContent =
+    'Are you sure you want to delete this savings vault entry? This will not affect your main balance.';
+  document.getElementById('delete-modal').classList.remove('hidden');
+}
+window.confirmDeleteVault = confirmDeleteVault;
+
+function confirmDeleteDebt(id) {
+  state.pendingDeleteId = id;
+  state.pendingDeleteKind = 'debt';
+  document.getElementById('delete-modal-title').textContent = 'Delete Debt Record';
+  document.getElementById('delete-modal-message').textContent =
+    'Are you sure you want to delete this lend/borrow record? This action cannot be undone.';
+  document.getElementById('delete-modal').classList.remove('hidden');
+}
+window.confirmDeleteDebt = confirmDeleteDebt;
+
 function closeDeleteModal() {
   state.pendingDeleteId = null;
+  state.pendingDeleteKind = 'tx';
   document.getElementById('delete-modal').classList.add('hidden');
 }
 window.closeDeleteModal = closeDeleteModal;
 
 async function executeDeleteTx() {
   if (!state.pendingDeleteId) return;
+  const kind = state.pendingDeleteKind || 'tx';
+  const id = state.pendingDeleteId;
+
+  const url = kind === 'vault'
+    ? `/api/vault/${id}`
+    : (kind === 'debt' ? `/api/debts/${id}` : `/api/transactions/${id}`);
+
   try {
-    const res = await fetch(`/api/transactions/${state.pendingDeleteId}`, { method: 'DELETE' });
+    const res = await fetch(url, { method: 'DELETE' });
     const data = await res.json();
     if (data.success) {
-      showToast('Transaction deleted', 'success');
+      const msg = kind === 'vault'
+        ? 'Vault entry deleted'
+        : (kind === 'debt' ? 'Debt record deleted' : 'Transaction deleted');
+      showToast(msg, 'success');
       closeDeleteModal();
-      await refreshAllData();
+      if (kind === 'tx') {
+        await refreshAllData();
+      } else {
+        await refreshLedgersData();
+      }
+    } else {
+      showToast(data.message || 'Delete failed', 'danger');
     }
   } catch (err) {
-    showToast('Failed to delete transaction', 'danger');
+    showToast('Failed to delete entry', 'danger');
   }
 }
+
+// ========================================================
+// SEPARATE LEDGERS: SAVINGS VAULT & LEND/BORROW TRACKER
+// ========================================================
+
+function renderHomeLedgerCards() {
+  const vaultSub = document.getElementById('home-vault-total-sub');
+  const debtsSub = document.getElementById('home-debts-total-sub');
+  const ls = state.ledgerSummary || { vaultTotal: 0, totalToReceive: 0, totalToPay: 0 };
+
+  if (vaultSub) {
+    vaultSub.textContent = `${formatRupees(ls.vaultTotal || 0)} saved`;
+  }
+  if (debtsSub) {
+    const toGet = ls.totalToReceive || 0;
+    const toPay = ls.totalToPay || 0;
+    if (toGet === 0 && toPay === 0) {
+      debtsSub.textContent = 'All settled';
+    } else {
+      debtsSub.textContent = `+${formatRupees(toGet)} / -${formatRupees(toPay)}`;
+    }
+  }
+}
+
+function openLedgersView(subTab = 'vault') {
+  state.activeLedgerTab = subTab;
+  switchTab('ledgers');
+  switchLedgerSubTab(subTab);
+}
+window.openLedgersView = openLedgersView;
+
+function switchLedgerSubTab(subTab) {
+  state.activeLedgerTab = subTab;
+  const tabVault = document.getElementById('ledger-tab-vault');
+  const tabDebts = document.getElementById('ledger-tab-debts');
+  const panelVault = document.getElementById('ledger-panel-vault');
+  const panelDebts = document.getElementById('ledger-panel-debts');
+
+  if (tabVault) tabVault.classList.toggle('active', subTab === 'vault');
+  if (tabDebts) tabDebts.classList.toggle('active', subTab === 'debts');
+  if (panelVault) panelVault.classList.toggle('hidden', subTab !== 'vault');
+  if (panelDebts) panelDebts.classList.toggle('hidden', subTab !== 'debts');
+}
+window.switchLedgerSubTab = switchLedgerSubTab;
+
+async function refreshLedgersData() {
+  try {
+    const [vRes, dRes] = await Promise.all([
+      fetch('/api/vault').then(r => r.json()),
+      fetch('/api/debts').then(r => r.json())
+    ]);
+
+    if (vRes.success && vRes.data) {
+      state.vaultTotalSaved = vRes.data.totalSaved || 0;
+      state.vaultByLabel = vRes.data.byLabel || {};
+      state.vaultEntries = vRes.data.entries || [];
+    }
+    if (dRes.success && dRes.data) {
+      state.debtTotalToReceive = dRes.data.totalToReceive || 0;
+      state.debtTotalToPay = dRes.data.totalToPay || 0;
+      state.debtEntries = dRes.data.entries || [];
+    }
+
+    state.ledgerSummary = {
+      vaultTotal: state.vaultTotalSaved,
+      totalToReceive: state.debtTotalToReceive,
+      totalToPay: state.debtTotalToPay
+    };
+    localStorage.setItem('cashflow_ledger_summary', JSON.stringify(state.ledgerSummary));
+
+    renderHomeLedgerCards();
+    renderVaultPanel();
+    renderDebtsPanel();
+  } catch (err) {
+    console.error('Failed to load separate ledgers:', err);
+  }
+}
+
+function renderVaultPanel() {
+  const totalEl = document.getElementById('vault-total-val');
+  const countEl = document.getElementById('vault-entries-count');
+  const chipsEl = document.getElementById('vault-label-chips');
+  const listEl = document.getElementById('vault-entries-list');
+  const filteredBalEl = document.getElementById('vault-filtered-balance');
+  if (!listEl) return;
+
+  if (totalEl) totalEl.textContent = formatRupees(state.vaultTotalSaved);
+  if (countEl) countEl.textContent = `${state.vaultEntries.length} entries`;
+
+  // Render Label Chips (e.g. All, Umma ₹5,000, Gold ₹10,000)
+  const labels = Object.entries(state.vaultByLabel || {});
+  if (chipsEl) {
+    let chipsHtml = `
+      <button type="button" class="chip-pill ${state.vaultLabelFilter === 'all' ? 'active' : ''}" onclick="setVaultLabelFilter('all')">
+        All (${formatRupees(state.vaultTotalSaved)})
+      </button>
+    `;
+    labels.forEach(([label, bal]) => {
+      const safeArg = escapeHtml(label).replace(/'/g, "\\'");
+      const isActive = state.vaultLabelFilter.toLowerCase() === label.toLowerCase();
+      chipsHtml += `
+        <button type="button" class="chip-pill ${isActive ? 'active' : ''}" onclick="setVaultLabelFilter('${safeArg}')">
+          ${escapeHtml(label)} · ${formatRupees(bal)}
+        </button>
+      `;
+    });
+    chipsEl.innerHTML = chipsHtml;
+  }
+
+  let filtered = state.vaultEntries || [];
+  if (state.vaultLabelFilter !== 'all') {
+    filtered = filtered.filter(e => (e.title || '').toLowerCase() === state.vaultLabelFilter.toLowerCase());
+    if (filteredBalEl) {
+      const bal = filtered.reduce((acc, e) => acc + (e.entryType === 'withdraw' ? -e.amount : e.amount), 0);
+      filteredBalEl.textContent = `Balance: ${formatRupees(bal)}`;
+    }
+  } else if (filteredBalEl) {
+    filteredBalEl.textContent = '';
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div style="text-align: center; padding: 26px 12px; color: var(--text-dim); font-size: 0.85rem;">
+        No savings or safekeeping entries yet. Tap <b>+ Add / Save</b> above to start.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(e => {
+    const isWithdraw = e.entryType === 'withdraw';
+    const subParts = [formatDateDisplay(e.date)];
+    if (e.notes) subParts.push(e.notes);
+    const svgIcon = isWithdraw
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+
+    return `
+      <div class="activity-item tx-row-item">
+        <div class="activity-item-left" onclick="openEditVaultModal('${e._id}')" style="cursor: pointer;" title="Tap to edit">
+          <div class="activity-icon-bubble">${svgIcon}</div>
+          <div class="activity-item-info">
+            <span class="activity-item-title">${escapeHtml(e.title)}</span>
+            <span class="activity-item-sub">${escapeHtml(subParts.join(' · '))}</span>
+          </div>
+        </div>
+        <div class="tx-row-right">
+          <span class="activity-item-amount ${isWithdraw ? 'expense' : 'income'}">${isWithdraw ? '-' : '+'}${formatRupees(e.amount)}</span>
+          <div class="tx-action-group">
+            <button type="button" class="tx-action-btn tx-edit-btn" onclick="openEditVaultModal('${e._id}')" title="Edit entry">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="tx-action-btn tx-trash-btn" onclick="confirmDeleteVault('${e._id}')" title="Delete entry">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setVaultLabelFilter(label) {
+  state.vaultLabelFilter = label;
+  renderVaultPanel();
+}
+window.setVaultLabelFilter = setVaultLabelFilter;
+
+function openVaultModal(entryType = 'add') {
+  document.getElementById('vault-form-id').value = '';
+  document.getElementById('vault-form-amount').value = '';
+  document.getElementById('vault-form-title').value = state.vaultLabelFilter !== 'all' ? state.vaultLabelFilter : '';
+  document.getElementById('vault-form-notes').value = '';
+  document.getElementById('vault-form-date').value = new Date().toISOString().split('T')[0];
+
+  setVaultModalType(entryType);
+  renderVaultQuickLabels();
+  document.getElementById('vault-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('vault-form-amount').focus(), 120);
+}
+window.openVaultModal = openVaultModal;
+
+function openEditVaultModal(id) {
+  const entry = (state.vaultEntries || []).find(e => e._id === id);
+  if (!entry) return;
+
+  document.getElementById('vault-form-id').value = entry._id;
+  document.getElementById('vault-form-amount').value = entry.amount;
+  document.getElementById('vault-form-title').value = entry.title;
+  document.getElementById('vault-form-notes').value = entry.notes || '';
+
+  const d = new Date(entry.date);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  document.getElementById('vault-form-date').value = `${yyyy}-${mm}-${dd}`;
+
+  setVaultModalType(entry.entryType || 'add', true);
+  renderVaultQuickLabels();
+  document.getElementById('vault-modal').classList.remove('hidden');
+}
+window.openEditVaultModal = openEditVaultModal;
+
+function closeVaultModal() {
+  document.getElementById('vault-modal').classList.add('hidden');
+}
+window.closeVaultModal = closeVaultModal;
+
+function setVaultModalType(type, isEdit = false) {
+  state.vaultModalType = type;
+  const btnAdd = document.getElementById('vault-tab-add');
+  const btnWithdraw = document.getElementById('vault-tab-withdraw');
+  const titleEl = document.getElementById('vault-modal-title');
+  const submitBtn = document.getElementById('vault-submit-btn');
+
+  if (btnAdd) btnAdd.classList.toggle('active', type === 'add');
+  if (btnWithdraw) btnWithdraw.classList.toggle('active', type === 'withdraw');
+
+  const editing = isEdit || Boolean(document.getElementById('vault-form-id').value);
+  if (titleEl) {
+    titleEl.textContent = editing
+      ? (type === 'withdraw' ? 'Edit Withdrawal' : 'Edit Saved Entry')
+      : (type === 'withdraw' ? 'Withdraw from Vault' : 'Add to Savings Vault');
+  }
+  if (submitBtn) {
+    submitBtn.textContent = editing ? 'Update Entry' : (type === 'withdraw' ? 'Save Withdrawal' : 'Save Entry');
+  }
+}
+window.setVaultModalType = setVaultModalType;
+
+function renderVaultQuickLabels() {
+  const container = document.getElementById('vault-quick-labels');
+  if (!container) return;
+  const existing = Object.keys(state.vaultByLabel || {});
+  const defaults = ['Umma', 'Savings', 'Gold Fund'];
+  const combined = [...new Set([...existing, ...defaults])].slice(0, 6);
+
+  container.innerHTML = combined.map(lbl => {
+    const safeArg = escapeHtml(lbl).replace(/'/g, "\\'");
+    return `<button type="button" class="quick-label-chip" onclick="document.getElementById('vault-form-title').value='${safeArg}'">${escapeHtml(lbl)}</button>`;
+  }).join('');
+}
+
+async function handleVaultSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('vault-form-id').value;
+  const title = document.getElementById('vault-form-title').value.trim();
+  const amount = parseFloat(document.getElementById('vault-form-amount').value);
+  const date = document.getElementById('vault-form-date').value;
+  const notes = document.getElementById('vault-form-notes').value.trim();
+
+  if (!title || isNaN(amount) || amount <= 0) {
+    showToast('Please enter valid label and amount', 'danger');
+    return;
+  }
+
+  try {
+    const res = await fetch(id ? `/api/vault/${id}` : '/api/vault', {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, entryType: state.vaultModalType, amount, date, notes })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(id ? 'Vault entry updated!' : 'Saved to Vault!', 'success');
+      closeVaultModal();
+      await refreshLedgersData();
+    } else {
+      showToast(data.message || 'Operation failed', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.handleVaultSubmit = handleVaultSubmit;
+
+// ========================================================
+// LEND & BORROW PANEL & MODAL
+// ========================================================
+
+function renderDebtsPanel() {
+  const receiveEl = document.getElementById('debts-receive-val');
+  const payEl = document.getElementById('debts-pay-val');
+  const pendingCountEl = document.getElementById('debts-pending-count');
+  const listEl = document.getElementById('debts-entries-list');
+  if (!listEl) return;
+
+  if (receiveEl) receiveEl.textContent = formatRupees(state.debtTotalToReceive);
+  if (payEl) payEl.textContent = formatRupees(state.debtTotalToPay);
+
+  const pendingCount = (state.debtEntries || []).filter(d => d.status === 'pending').length;
+  if (pendingCountEl) pendingCountEl.textContent = `${pendingCount} pending`;
+
+  // Update filter chip active state
+  document.querySelectorAll('#debts-filter-chips .chip-pill').forEach(btn => {
+    const txt = btn.textContent.trim().toLowerCase();
+    const match =
+      (state.debtFilter === 'all' && txt === 'all') ||
+      (state.debtFilter === 'lent' && txt === 'to receive') ||
+      (state.debtFilter === 'borrowed' && txt === 'to pay') ||
+      (state.debtFilter === 'settled' && txt === 'settled');
+    btn.classList.toggle('active', match);
+  });
+
+  let filtered = state.debtEntries || [];
+  if (state.debtFilter === 'lent') {
+    filtered = filtered.filter(d => d.type === 'lent' && d.status === 'pending');
+  } else if (state.debtFilter === 'borrowed') {
+    filtered = filtered.filter(d => d.type === 'borrowed' && d.status === 'pending');
+  } else if (state.debtFilter === 'settled') {
+    filtered = filtered.filter(d => d.status === 'settled');
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div style="text-align: center; padding: 26px 12px; color: var(--text-dim); font-size: 0.85rem;">
+        No lend or borrow records found here.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(d => {
+    const isLent = d.type === 'lent';
+    const isSettled = d.status === 'settled';
+    const badgeClass = isSettled ? 'settled' : (isLent ? 'lent' : 'borrowed');
+    const badgeText = isSettled ? 'Settled' : (isLent ? 'To Receive' : 'To Pay');
+    const subParts = [formatDateDisplay(d.date)];
+    if (d.notes) subParts.push(d.notes);
+
+    const svgIcon = isLent
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>`;
+
+    return `
+      <div class="activity-item tx-row-item ${isSettled ? 'is-settled' : ''}">
+        <div class="activity-item-left" onclick="openEditDebtModal('${d._id}')" style="cursor: pointer;" title="Tap to edit">
+          <div class="activity-icon-bubble">${svgIcon}</div>
+          <div class="activity-item-info">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="activity-item-title">${escapeHtml(d.personName)}</span>
+              <span class="debt-status-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <span class="activity-item-sub">${escapeHtml(subParts.join(' · '))}</span>
+          </div>
+        </div>
+        <div class="tx-row-right">
+          <span class="activity-item-amount ${isLent ? 'income' : 'expense'}">${formatRupees(d.amount)}</span>
+          <div class="tx-action-group">
+            <button type="button" class="tx-action-btn tx-settle-btn" onclick="toggleDebtStatus('${d._id}', '${isSettled ? 'pending' : 'settled'}')" title="${isSettled ? 'Reopen as pending' : 'Mark as settled'}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button type="button" class="tx-action-btn tx-edit-btn" onclick="openEditDebtModal('${d._id}')" title="Edit record">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="tx-action-btn tx-trash-btn" onclick="confirmDeleteDebt('${d._id}')" title="Delete record">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setDebtFilter(filter) {
+  state.debtFilter = filter;
+  renderDebtsPanel();
+}
+window.setDebtFilter = setDebtFilter;
+
+function openDebtModal(type = 'lent') {
+  document.getElementById('debt-form-id').value = '';
+  document.getElementById('debt-form-amount').value = '';
+  document.getElementById('debt-form-person').value = '';
+  document.getElementById('debt-form-notes').value = '';
+  document.getElementById('debt-form-date').value = new Date().toISOString().split('T')[0];
+
+  setDebtModalType(type);
+  document.getElementById('debt-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('debt-form-amount').focus(), 120);
+}
+window.openDebtModal = openDebtModal;
+
+function openEditDebtModal(id) {
+  const entry = (state.debtEntries || []).find(d => d._id === id);
+  if (!entry) return;
+
+  document.getElementById('debt-form-id').value = entry._id;
+  document.getElementById('debt-form-amount').value = entry.amount;
+  document.getElementById('debt-form-person').value = entry.personName;
+  document.getElementById('debt-form-notes').value = entry.notes || '';
+
+  const d = new Date(entry.date);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  document.getElementById('debt-form-date').value = `${yyyy}-${mm}-${dd}`;
+
+  setDebtModalType(entry.type || 'lent', true);
+  document.getElementById('debt-modal').classList.remove('hidden');
+}
+window.openEditDebtModal = openEditDebtModal;
+
+function closeDebtModal() {
+  document.getElementById('debt-modal').classList.add('hidden');
+}
+window.closeDebtModal = closeDebtModal;
+
+function setDebtModalType(type, isEdit = false) {
+  state.debtModalType = type;
+  const btnLent = document.getElementById('debt-tab-lent');
+  const btnBorrowed = document.getElementById('debt-tab-borrowed');
+  const titleEl = document.getElementById('debt-modal-title');
+  const submitBtn = document.getElementById('debt-submit-btn');
+
+  if (btnLent) btnLent.classList.toggle('active', type === 'lent');
+  if (btnBorrowed) btnBorrowed.classList.toggle('active', type === 'borrowed');
+
+  const editing = isEdit || Boolean(document.getElementById('debt-form-id').value);
+  if (titleEl) {
+    titleEl.textContent = editing
+      ? 'Edit Lend / Borrow'
+      : (type === 'lent' ? 'Money Lent (To Receive)' : 'Money Borrowed (To Pay)');
+  }
+  if (submitBtn) {
+    submitBtn.textContent = editing ? 'Update Record' : 'Save Record';
+  }
+}
+window.setDebtModalType = setDebtModalType;
+
+async function handleDebtSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('debt-form-id').value;
+  const personName = document.getElementById('debt-form-person').value.trim();
+  const amount = parseFloat(document.getElementById('debt-form-amount').value);
+  const date = document.getElementById('debt-form-date').value;
+  const notes = document.getElementById('debt-form-notes').value.trim();
+
+  if (!personName || isNaN(amount) || amount <= 0) {
+    showToast('Please enter valid person name and amount', 'danger');
+    return;
+  }
+
+  try {
+    const res = await fetch(id ? `/api/debts/${id}` : '/api/debts', {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: state.debtModalType, personName, amount, date, notes })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(id ? 'Record updated!' : 'Record saved!', 'success');
+      closeDebtModal();
+      await refreshLedgersData();
+    } else {
+      showToast(data.message || 'Operation failed', 'danger');
+    }
+  } catch (err) {
+    showToast('Server connection failed', 'danger');
+  }
+}
+window.handleDebtSubmit = handleDebtSubmit;
+
+async function toggleDebtStatus(id, nextStatus) {
+  try {
+    const res = await fetch(`/api/debts/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(nextStatus === 'settled' ? 'Marked as settled!' : 'Reopened as pending', 'success');
+      await refreshLedgersData();
+    }
+  } catch (err) {
+    showToast('Failed to update status', 'danger');
+  }
+}
+window.toggleDebtStatus = toggleDebtStatus;
 
 // Floating Action Button
 function openFabMenu() {
@@ -1837,6 +2383,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       closeIncomeEntriesModal();
       closeBudgetModal();
       closeCategoryModal();
+      closeVaultModal();
+      closeDebtModal();
     }
   });
 

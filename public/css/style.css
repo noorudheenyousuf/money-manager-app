@@ -1388,14 +1388,18 @@ body {
 }
 
 .type-tab-btn.active#tab-btn-income,
-.type-tab-btn.active#cat-tab-income {
+.type-tab-btn.active#cat-tab-income,
+.type-tab-btn.active#vault-tab-add,
+.type-tab-btn.active#debt-tab-lent {
   background: linear-gradient(135deg, #22c55e, #16a34a);
   color: #05180c;
   box-shadow: 0 4px 14px rgba(34, 197, 94, 0.28);
 }
 
 .type-tab-btn.active#tab-btn-expense,
-.type-tab-btn.active#cat-tab-expense {
+.type-tab-btn.active#cat-tab-expense,
+.type-tab-btn.active#vault-tab-withdraw,
+.type-tab-btn.active#debt-tab-borrowed {
   background: linear-gradient(135deg, #c23b5a, #9e2744);
   color: #fff;
   box-shadow: 0 4px 14px rgba(194, 59, 90, 0.3);
@@ -2026,6 +2030,236 @@ body {
 
 .custom-cat-pill-del:hover {
   color: var(--color-rose);
+}
+
+/* ================= SEPARATE LEDGERS (VAULT & LEND/BORROW) ================= */
+.separate-ledgers-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ledgers-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ledgers-isolated-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.ledgers-launcher-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ledger-launcher-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  padding: 13px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-main);
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.ledger-launcher-card:active {
+  transform: scale(0.97);
+}
+
+.ledger-launcher-card.vault-card:hover {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.ledger-launcher-card.debt-card:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.ledger-launcher-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vault-icon-bg {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--color-emerald-light);
+}
+
+.debt-icon-bg {
+  background: rgba(59, 130, 246, 0.14);
+  color: #60a5fa;
+}
+
+.ledger-launcher-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ledger-launcher-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ledger-launcher-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ledger-launcher-arrow {
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+/* Ledgers Sub-View Header & Segmented Switcher */
+.ledgers-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ledgers-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #141c18;
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ledgers-back-btn:active {
+  transform: scale(0.96);
+}
+
+.ledgers-segmented-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #111815;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.ledger-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ledger-seg-btn.active {
+  background: #1b2a22;
+  color: var(--color-emerald-light);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.ledger-panel.hidden {
+  display: none;
+}
+
+.quick-label-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-label-chip {
+  background: #131d17;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.quick-label-chip:hover {
+  border-color: var(--color-emerald);
+  color: var(--color-emerald-light);
+}
+
+.debt-status-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.debt-status-badge.lent {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--color-emerald-light);
+}
+
+.debt-status-badge.borrowed {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fb7185;
+}
+
+.debt-status-badge.settled {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+.tx-row-item.is-settled {
+  opacity: 0.62;
+}
+
+.tx-settle-btn {
+  color: var(--color-emerald-light);
+}
+
+.tx-settle-btn:hover {
+  background: rgba(34, 197, 94, 0.15);
 }
 
 /* Desktop Centering */

@@ -7,6 +7,8 @@ require('dotenv').config();
 const Transaction = require('./models/Transaction');
 const Category = require('./models/Category');
 const Budget = require('./models/Budget');
+const VaultEntry = require('./models/VaultEntry');
+const DebtEntry = require('./models/DebtEntry');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -212,7 +214,7 @@ async function buildMonthDashboard(requestedMonth) {
         }
       ];
 
-  const [transactions, aggResult, distinctMonthsRaw, customCategories, budgetDocs] = await Promise.all([
+  const [transactions, aggResult, distinctMonthsRaw, customCategories, budgetDocs, vaultAgg, debtAgg] = await Promise.all([
     Transaction.find(matchStage).sort({ date: -1, createdAt: -1 }).lean(),
     Transaction.aggregate([
       {
@@ -232,7 +234,26 @@ async function buildMonthDashboard(requestedMonth) {
     ]),
     Transaction.distinct('monthYear'),
     Category.find().sort({ createdAt: 1 }).lean(),
-    Budget.find({ monthYear: 'default' }).lean()
+    Budget.find({ monthYear: 'default' }).lean(),
+    VaultEntry.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalAdded: { $sum: { $cond: [{ $eq: ['$entryType', 'add'] }, '$amount', 0] } },
+          totalWithdrawn: { $sum: { $cond: [{ $eq: ['$entryType', 'withdraw'] }, '$amount', 0] } }
+        }
+      }
+    ]),
+    DebtEntry.aggregate([
+      { $match: { status: 'pending' } },
+      {
+        $group: {
+          _id: null,
+          totalToReceive: { $sum: { $cond: [{ $eq: ['$type', 'lent'] }, '$amount', 0] } },
+          totalToPay: { $sum: { $cond: [{ $eq: ['$type', 'borrowed'] }, '$amount', 0] } }
+        }
+      }
+    ])
   ]);
 
   let totalIncome = 0;
@@ -299,6 +320,14 @@ async function buildMonthDashboard(requestedMonth) {
     }
   }
 
+  const vRow = vaultAgg[0] || { totalAdded: 0, totalWithdrawn: 0 };
+  const dRow = debtAgg[0] || { totalToReceive: 0, totalToPay: 0 };
+  const ledgerSummary = {
+    vaultTotal: (vRow.totalAdded || 0) - (vRow.totalWithdrawn || 0),
+    totalToReceive: dRow.totalToReceive || 0,
+    totalToPay: dRow.totalToPay || 0
+  };
+
   return {
     summary: {
       month: targetMonth,
@@ -326,7 +355,8 @@ async function buildMonthDashboard(requestedMonth) {
     },
     transactions: transactions.slice(0, 200),
     categories: customCategories,
-    budgets: budgetsMap
+    budgets: budgetsMap,
+    ledgerSummary
   };
 }
 
@@ -597,6 +627,224 @@ app.delete('/api/budgets/:category', async (req, res) => {
   } catch (error) {
     console.error('Error deleting budget:', error);
     res.status(500).json({ success: false, message: 'Failed to remove budget', error: error.message });
+  }
+});
+
+// ==========================================
+// 12. SAVINGS & SAFEKEEPING VAULT API (Separate Ledger)
+// ==========================================
+
+app.get('/api/vault', async (req, res) => {
+  try {
+    const entries = await VaultEntry.find().sort({ date: -1, createdAt: -1 }).lean();
+    let totalSaved = 0;
+    const byLabel = {};
+
+    for (const e of entries) {
+      const amt = Number(e.amount) || 0;
+      const delta = e.entryType === 'withdraw' ? -amt : amt;
+      totalSaved += delta;
+      const key = e.title || 'General';
+      byLabel[key] = (byLabel[key] || 0) + delta;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        totalSaved,
+        byLabel,
+        entries
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching vault entries:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch vault entries', error: error.message });
+  }
+});
+
+app.post('/api/vault', async (req, res) => {
+  try {
+    const { title, entryType = 'add', amount, date, notes } = req.body;
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Label or person name is required' });
+    }
+    if (!['add', 'withdraw'].includes(entryType)) {
+      return res.status(400).json({ success: false, message: 'Entry type must be "add" or "withdraw"' });
+    }
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+    }
+
+    const entry = new VaultEntry({
+      title: title.trim(),
+      entryType,
+      amount: numAmount,
+      date: date ? new Date(date) : new Date(),
+      notes: notes ? notes.trim() : ''
+    });
+
+    const saved = await entry.save();
+    res.status(201).json({ success: true, data: saved });
+  } catch (error) {
+    console.error('Error creating vault entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to save vault entry', error: error.message });
+  }
+});
+
+app.put('/api/vault/:id', async (req, res) => {
+  try {
+    const { title, entryType, amount, date, notes } = req.body;
+    const updateData = {};
+
+    if (title !== undefined) {
+      if (!title.trim()) return res.status(400).json({ success: false, message: 'Label cannot be empty' });
+      updateData.title = title.trim();
+    }
+    if (entryType && ['add', 'withdraw'].includes(entryType)) {
+      updateData.entryType = entryType;
+    }
+    if (amount !== undefined) {
+      const numAmount = parseFloat(amount);
+      if (isNaN(numAmount) || numAmount <= 0) {
+        return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+      }
+      updateData.amount = numAmount;
+    }
+    if (date) updateData.date = new Date(date);
+    if (notes !== undefined) updateData.notes = notes.trim();
+
+    const updated = await VaultEntry.findByIdAndUpdate(req.params.id, updateData, { new: true, runValidators: true });
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Vault entry not found' });
+    }
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error updating vault entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to update vault entry', error: error.message });
+  }
+});
+
+app.delete('/api/vault/:id', async (req, res) => {
+  try {
+    const deleted = await VaultEntry.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Vault entry not found' });
+    }
+    res.json({ success: true, message: 'Vault entry deleted', data: deleted });
+  } catch (error) {
+    console.error('Error deleting vault entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete vault entry', error: error.message });
+  }
+});
+
+// ==========================================
+// 13. LEND & BORROW TRACKER API (Separate Ledger)
+// ==========================================
+
+app.get('/api/debts', async (req, res) => {
+  try {
+    const entries = await DebtEntry.find().sort({ status: 1, date: -1, createdAt: -1 }).lean();
+    let totalToReceive = 0;
+    let totalToPay = 0;
+
+    for (const d of entries) {
+      if (d.status === 'pending') {
+        const amt = Number(d.amount) || 0;
+        if (d.type === 'lent') totalToReceive += amt;
+        else if (d.type === 'borrowed') totalToPay += amt;
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        totalToReceive,
+        totalToPay,
+        entries
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching debts:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch debts', error: error.message });
+  }
+});
+
+app.post('/api/debts', async (req, res) => {
+  try {
+    const { type, personName, amount, status = 'pending', date, notes } = req.body;
+
+    if (!type || !['lent', 'borrowed'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Type must be "lent" or "borrowed"' });
+    }
+    if (!personName || !personName.trim()) {
+      return res.status(400).json({ success: false, message: 'Person name is required' });
+    }
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+    }
+
+    const entry = new DebtEntry({
+      type,
+      personName: personName.trim(),
+      amount: numAmount,
+      status: ['pending', 'settled'].includes(status) ? status : 'pending',
+      date: date ? new Date(date) : new Date(),
+      notes: notes ? notes.trim() : ''
+    });
+
+    const saved = await entry.save();
+    res.status(201).json({ success: true, data: saved });
+  } catch (error) {
+    console.error('Error creating debt entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to save debt entry', error: error.message });
+  }
+});
+
+app.put('/api/debts/:id', async (req, res) => {
+  try {
+    const { type, personName, amount, status, date, notes } = req.body;
+    const updateData = {};
+
+    if (type && ['lent', 'borrowed'].includes(type)) updateData.type = type;
+    if (personName !== undefined) {
+      if (!personName.trim()) return res.status(400).json({ success: false, message: 'Person name cannot be empty' });
+      updateData.personName = personName.trim();
+    }
+    if (amount !== undefined) {
+      const numAmount = parseFloat(amount);
+      if (isNaN(numAmount) || numAmount <= 0) {
+        return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+      }
+      updateData.amount = numAmount;
+    }
+    if (status && ['pending', 'settled'].includes(status)) updateData.status = status;
+    if (date) updateData.date = new Date(date);
+    if (notes !== undefined) updateData.notes = notes.trim();
+
+    const updated = await DebtEntry.findByIdAndUpdate(req.params.id, updateData, { new: true, runValidators: true });
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Debt entry not found' });
+    }
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error updating debt entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to update debt entry', error: error.message });
+  }
+});
+
+app.delete('/api/debts/:id', async (req, res) => {
+  try {
+    const deleted = await DebtEntry.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Debt entry not found' });
+    }
+    res.json({ success: true, message: 'Debt entry deleted', data: deleted });
+  } catch (error) {
+    console.error('Error deleting debt entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete debt entry', error: error.message });
   }
 });
 
