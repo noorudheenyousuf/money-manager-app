@@ -138,9 +138,15 @@
           </button>
         </div>
 
+        <!-- Theme Toggle Button (Sun / Moon) -->
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" title="Switch Light / Dark mode" aria-label="Toggle Light or Dark mode">
+          <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="theme-icon-moon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
         <!-- User Profile Avatar -->
         <button type="button" class="user-avatar" onclick="openProfileModal()" title="Profile & Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
       </div>
     </header>
@@ -330,11 +336,9 @@
             <span class="hero-card-tag" id="budgets-header-tag">MONTHLY BUDGETS · OCTOBER 2026</span>
           </div>
 
-          <div class="hero-amount-wrap">
-            <div class="hero-amount-group">
-              <h1 id="budgets-total-val" class="hero-balance-amount">₹0 left</h1>
-              <span id="budgets-spent-summary-text" class="hero-balance-sub">₹0 spent of ₹0 budgeted · 0%</span>
-            </div>
+          <div class="budgets-hero-stack">
+            <h1 id="budgets-total-val" class="hero-balance-amount">₹0 left</h1>
+            <span id="budgets-spent-summary-text" class="hero-balance-sub">₹0 spent of ₹0 budgeted · 0%</span>
           </div>
 
           <!-- Overall Budget Progress Bar -->
@@ -532,14 +536,25 @@
 
     <!-- FLOATING ACTION BUTTON (FAB) - Context-Aware per Tab -->
     <div id="fab-wrap" class="fab-wrap">
-      <div id="fab-mini-menu" class="fab-mini-menu">
-        <button type="button" class="fab-mini-opt" onclick="closeFabMenu(); openAddModal('income')">↗ Add income</button>
-        <button type="button" class="fab-mini-opt is-expense" onclick="closeFabMenu(); openAddModal('expense')">＋ Add expense</button>
-      </div>
       <button type="button" id="main-fab-btn" class="fab-btn-corner" onclick="handleFabClick()" aria-label="Quick Add" title="Quick Add">
         <svg id="fab-plus-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span id="fab-label" class="fab-label">Category</span>
       </button>
+    </div>
+
+    <!-- FAB Quick Actions 2-Card Sheet (Used on Home & Summary) -->
+    <div id="fab-menu" class="fab-menu-sheet hidden">
+      <div class="fab-backdrop" onclick="closeFabMenu()"></div>
+      <div class="fab-options">
+        <button type="button" class="fab-option-btn fab-expense" onclick="closeFabMenu(); openAddModal('expense')">
+          <div class="fab-icon-bubble">−</div>
+          <span>Add Spent</span>
+        </button>
+        <button type="button" class="fab-option-btn fab-income" onclick="closeFabMenu(); openAddModal('income')">
+          <div class="fab-icon-bubble">+</div>
+          <span>Add Income</span>
+        </button>
+      </div>
     </div>
 
     <!-- BOTTOM APP NAVIGATION BAR (Balance, Spending, Summary) -->

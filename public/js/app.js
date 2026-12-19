@@ -1427,10 +1427,9 @@ function updateFabForTab(tabName) {
 }
 
 function handleFabClick() {
-  if (state.activeTab === 'balance') {
-    const fabWrap = document.getElementById('fab-wrap');
-    if (fabWrap) fabWrap.classList.toggle('open');
-  } else if (state.activeTab === 'spending' || state.activeTab === 'summary') {
+  if (state.activeTab === 'balance' || state.activeTab === 'summary') {
+    openFabMenu();
+  } else if (state.activeTab === 'spending') {
     openAddModal('expense');
   } else if (state.activeTab === 'budgets') {
     openCategoryModal('expense');
@@ -2269,26 +2268,55 @@ async function toggleDebtStatus(id, nextStatus) {
 }
 window.toggleDebtStatus = toggleDebtStatus;
 
-// Floating Action Button
+// Floating Action Button (2-Card Bottom Sheet)
 function openFabMenu() {
-  const fabWrap = document.getElementById('fab-wrap');
-  if (fabWrap) fabWrap.classList.add('open');
+  const menu = document.getElementById('fab-menu');
+  if (menu) menu.classList.remove('hidden');
 }
 window.openFabMenu = openFabMenu;
 
 function closeFabMenu() {
-  const fabWrap = document.getElementById('fab-wrap');
-  if (fabWrap) fabWrap.classList.remove('open');
+  const menu = document.getElementById('fab-menu');
+  if (menu) menu.classList.add('hidden');
 }
 window.closeFabMenu = closeFabMenu;
 
-// Swipe-Left-to-Delete + Tap-to-Edit Delegation (Home Recent & Spending)
+// Light / Dark Theme Controller
+function applyTheme(theme) {
+  const isLight = theme === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  const sunIcon = document.getElementById('theme-icon-sun');
+  const moonIcon = document.getElementById('theme-icon-moon');
+  if (sunIcon) sunIcon.classList.toggle('hidden', isLight);
+  if (moonIcon) moonIcon.classList.toggle('hidden', !isLight);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f2f5f3' : '#0b0d0c');
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('cashflow_theme') || 'dark';
+  applyTheme(saved);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'light' ? 'dark' : 'light';
+  localStorage.setItem('cashflow_theme', next);
+  applyTheme(next);
+}
+window.toggleTheme = toggleTheme;
+
+// Swipe-Left-to-Delete + Clean Tap-to-Edit Delegation (ignores scroll & long-hold)
 function initSwipeLists() {
   let activeRow = null;
   let openRow = null;
   let startX = 0;
+  let startY = 0;
+  let startScrollY = 0;
+  let startTime = 0;
   let deltaX = 0;
-  let moved = false;
+  let swipeMode = false; // true only when user intentionally drags horizontally
+  let cancelled = false;
 
   const onPointerDown = (ev) => {
     const row = ev.target.closest('.swipe-row-inner');
@@ -2299,26 +2327,50 @@ function initSwipeLists() {
     }
     activeRow = row;
     startX = ev.clientX;
+    startY = ev.clientY;
+    startScrollY = window.scrollY;
+    startTime = Date.now();
     deltaX = 0;
-    moved = false;
-    row.classList.add('dragging');
-    try { row.setPointerCapture(ev.pointerId); } catch (_) {}
+    swipeMode = false;
+    cancelled = false;
   };
 
   const onPointerMove = (ev) => {
-    if (!activeRow) return;
-    const baseOffset = activeRow === openRow ? -88 : 0;
-    deltaX = Math.min(0, Math.max(-88, ev.clientX - startX + baseOffset));
-    if (Math.abs(ev.clientX - startX) > 6) moved = true;
-    activeRow.style.transform = `translateX(${deltaX}px)`;
+    if (!activeRow || cancelled) return;
+    const dx = ev.clientX - startX;
+    const dy = ev.clientY - startY;
+
+    // If user is scrolling vertically, abort swipe/tap immediately
+    if (!swipeMode && (Math.abs(dy) > 8 || Math.abs(window.scrollY - startScrollY) > 4)) {
+      cancelled = true;
+      activeRow.classList.remove('dragging');
+      activeRow = null;
+      return;
+    }
+
+    // Start horizontal swipe only when horizontal movement clearly leads
+    if (!swipeMode && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swipeMode = true;
+      activeRow.classList.add('dragging');
+      try { activeRow.setPointerCapture(ev.pointerId); } catch (_) {}
+    }
+
+    if (swipeMode) {
+      const baseOffset = activeRow === openRow ? -88 : 0;
+      deltaX = Math.min(0, Math.max(-88, dx + baseOffset));
+      activeRow.style.transform = `translateX(${deltaX}px)`;
+    }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (ev) => {
     if (!activeRow) return;
     const row = activeRow;
     activeRow = null;
     row.classList.remove('dragging');
-    if (moved) {
+
+    if (cancelled) return;
+
+    if (swipeMode) {
       if (deltaX < -44) {
         row.style.transform = 'translateX(-88px)';
         openRow = row;
@@ -2326,13 +2378,34 @@ function initSwipeLists() {
         row.style.transform = '';
         if (openRow === row) openRow = null;
       }
-    } else if (openRow === row) {
+      return;
+    }
+
+    if (openRow === row) {
       row.style.transform = '';
       openRow = null;
-    } else {
+      return;
+    }
+
+    // Clean quick tap only: no scroll, no drag, no long-hold (>= 350ms)
+    const elapsed = Date.now() - startTime;
+    const distX = Math.abs(ev.clientX - startX);
+    const distY = Math.abs(ev.clientY - startY);
+    const scrollDelta = Math.abs(window.scrollY - startScrollY);
+
+    if (elapsed < 350 && distX < 8 && distY < 8 && scrollDelta < 5) {
       const txId = row.dataset.swipeId;
       if (txId) openEditModal(txId);
     }
+  };
+
+  const onPointerCancel = () => {
+    if (activeRow) {
+      activeRow.classList.remove('dragging');
+      activeRow.style.transform = activeRow === openRow ? 'translateX(-88px)' : '';
+      activeRow = null;
+    }
+    cancelled = true;
   };
 
   ['recent-activity-list', 'spending-grouped-list'].forEach(id => {
@@ -2341,7 +2414,7 @@ function initSwipeLists() {
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerup', onPointerUp);
-    el.addEventListener('pointercancel', onPointerUp);
+    el.addEventListener('pointercancel', onPointerCancel);
     el.addEventListener('click', (ev) => {
       const delBtn = ev.target.closest('.swipe-del-btn');
       if (delBtn && delBtn.dataset.swipeDel) {
@@ -2456,6 +2529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  initTheme();
   initSwipeLists();
   updateFabForTab(state.activeTab);
 
