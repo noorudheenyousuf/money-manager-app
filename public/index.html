@@ -139,9 +139,9 @@
         </div>
 
         <!-- User Profile Avatar -->
-        <div class="user-avatar" title="CashFlow">
+        <button type="button" class="user-avatar" onclick="openProfileModal()" title="Profile & Settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </div>
+        </button>
       </div>
     </header>
 
@@ -162,26 +162,22 @@
 
         <!-- 🌟 FOCUSED BIG WINDOW: "MONEY LEFT" / "TOTAL BALANCE" 🌟 -->
         <div class="focused-hero-card">
+          <div class="hero-seg-switch">
+            <button type="button" id="seg-btn-month" class="hero-seg-btn active" onclick="setBalanceMode('month')">This month</button>
+            <button type="button" id="seg-btn-total" class="hero-seg-btn" onclick="setBalanceMode('total')">Total</button>
+          </div>
+
           <div class="hero-card-tag-row">
-            <span class="hero-card-tag" id="hero-card-tag">MONEY LEFT</span>
+            <span class="hero-card-tag" id="hero-card-tag">MONEY LEFT · OCTOBER</span>
           </div>
-          
+
           <div class="hero-amount-wrap">
-            <div class="hero-amount-group hero-amount-clickable" onclick="openIncomeEntriesModal()" title="Tap to view & edit income/salary entries">
+            <div class="hero-amount-group">
               <h1 id="hero-balance-val" class="hero-balance-amount">₹0</h1>
-              <span id="hero-month-sub" class="hero-balance-sub">October 2026</span>
-            </div>
-
-            <div class="hero-badges-wrap">
-              <button type="button" id="toggle-balance-mode-btn" class="balance-toggle-pill" onclick="toggleBalanceMode(event)" title="Click to see total money in hand across all months">
-                <span class="toggle-mode-icon">⇄</span>
-                <span id="balance-mode-label">Total Balance</span>
-              </button>
-              <button type="button" class="click-hint-badge" onclick="openIncomeEntriesModal()" title="Tap to view & edit income/salary entries">View Incomes →</button>
             </div>
           </div>
 
-          <!-- Carryover from previous months indicator -->
+          <!-- Carryover from previous months indicator (shown only in Total mode) -->
           <div id="hero-carryover-note" class="hero-carryover-note hidden">
             <span id="hero-carryover-text">Includes ₹0 saved from previous months</span>
           </div>
@@ -192,38 +188,26 @@
               <div id="hero-progress-fill" class="hero-progress-fill" style="width: 0%;"></div>
             </div>
             <div class="hero-spend-summary-row">
-              <span id="hero-spent-summary-text" class="hero-spend-text">₹0 spent of ₹0 income · 0%</span>
+              <span id="hero-spent-summary-text" class="hero-spend-text">0% of income spent</span>
             </div>
           </div>
 
           <!-- Dual Stat Boxes: Income In & Spent Out -->
           <div class="hero-dual-grid">
-            <div class="hero-stat-card income-stat hero-stat-clickable" onclick="openIncomeEntriesModal()" title="Tap to view & edit income/salary entries">
+            <button type="button" class="hero-stat-card income-stat hero-stat-clickable" onclick="openIncomeEntriesModal()" title="Tap to view & edit income entries">
               <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                 <span>INCOME IN</span>
               </div>
               <div id="hero-income-val" class="stat-amount">₹0</div>
-            </div>
+            </button>
 
-            <div class="hero-stat-card expense-stat">
+            <button type="button" class="hero-stat-card expense-stat hero-stat-clickable" onclick="switchTab('spending')" title="Tap to view spending">
               <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
                 <span>SPENT OUT</span>
               </div>
               <div id="hero-expense-val" class="stat-amount">₹0</div>
-            </div>
-          </div>
-
-          <!-- Primary & Secondary Action Buttons -->
-          <div class="hero-btn-stack">
-            <button class="btn btn-hero-expense" onclick="openAddModal('expense')">
-              <span class="btn-plus-icon">+</span>
-              <span>Add expense</span>
-            </button>
-            <button class="btn btn-hero-income" onclick="openAddModal('income')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              <span>Add income</span>
             </button>
           </div>
 
@@ -237,15 +221,16 @@
         <div class="activity-section-card mt-3">
           <div class="activity-header">
             <h3 class="section-title">Recent activity</h3>
-            <button class="see-all-link" onclick="switchTab('spending')">See all</button>
+            <button type="button" class="see-all-link" onclick="switchTab('spending')">See all</button>
           </div>
-          <div id="recent-activity-list" class="activity-list">
+          <div id="recent-activity-list" class="swipe-list-group">
             <!-- Populated via JS -->
           </div>
+          <div id="recent-activity-hint" class="swipe-hint-text">Tap to edit · swipe left to delete</div>
         </div>
 
         <!-- Where It Went Preview Section -->
-        <div class="activity-section-card mt-3" onclick="switchTab('summary')">
+        <div class="activity-section-card mt-3" onclick="switchTab('summary')" style="cursor: pointer;">
           <div class="activity-header">
             <h3 class="section-title">Where it went</h3>
             <span class="see-all-link">Breakdown →</span>
@@ -255,44 +240,41 @@
           </div>
         </div>
 
-        <!-- Separate Ledgers Launcher (Bottom of Home Page - Independent from Main Balance) -->
-        <div class="separate-ledgers-section mt-3">
-          <div class="ledgers-section-label">
-            <span>Separate Ledgers</span>
+        <!-- Separate Ledgers (One Card, Stacked Vertically) -->
+        <div class="activity-section-card ledgers-stacked-card mt-3">
+          <div class="activity-header">
+            <h3 class="section-title">Separate ledgers</h3>
             <span class="ledgers-isolated-pill">Not in main balance</span>
           </div>
-          <div class="ledgers-launcher-grid">
-            <button type="button" class="ledger-launcher-card vault-card" onclick="switchTab('vault')">
-              <div class="ledger-launcher-icon vault-icon-bg">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="16" rx="2"/>
-                  <circle cx="12" cy="12" r="3.5"/>
-                  <path d="M12 8.5V7M12 17v-1.5M8.5 12H7M17 12h-1.5"/>
-                </svg>
-              </div>
-              <div class="ledger-launcher-info">
-                <span class="ledger-launcher-title">Savings Vault</span>
-                <span id="home-vault-total-sub" class="ledger-launcher-sub">0 cards</span>
-              </div>
-              <svg class="ledger-launcher-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-
-            <button type="button" class="ledger-launcher-card debt-card" onclick="switchTab('debts')">
-              <div class="ledger-launcher-icon debt-icon-bg">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M16 3l4 4-4 4"/>
-                  <path d="M20 7H4"/>
-                  <path d="M8 21l-4-4 4-4"/>
-                  <path d="M4 17h16"/>
-                </svg>
-              </div>
-              <div class="ledger-launcher-info">
-                <span class="ledger-launcher-title">Lend &amp; Borrow</span>
-                <span id="home-debts-total-sub" class="ledger-launcher-sub">₹0 pending</span>
-              </div>
-              <svg class="ledger-launcher-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          </div>
+          <button type="button" class="ledger-stack-row" onclick="switchTab('vault')">
+            <div class="ledger-launcher-icon vault-icon-bg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <circle cx="12" cy="12" r="3.5"/>
+                <path d="M12 8.5V7M12 17v-1.5M8.5 12H7M17 12h-1.5"/>
+              </svg>
+            </div>
+            <div class="ledger-launcher-info">
+              <span class="ledger-launcher-title">Savings Vault</span>
+              <span id="home-vault-total-sub" class="ledger-launcher-sub">0 cards</span>
+            </div>
+            <div id="home-vault-total-amt" class="ledger-stack-amt">₹0</div>
+          </button>
+          <button type="button" class="ledger-stack-row" onclick="switchTab('debts')">
+            <div class="ledger-launcher-icon debt-icon-bg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 3l4 4-4 4"/>
+                <path d="M20 7H4"/>
+                <path d="M8 21l-4-4 4-4"/>
+                <path d="M4 17h16"/>
+              </svg>
+            </div>
+            <div class="ledger-launcher-info">
+              <span class="ledger-launcher-title">Lend &amp; Borrow</span>
+              <span class="ledger-launcher-sub">To receive / to pay</span>
+            </div>
+            <div id="home-debts-total-sub" class="ledger-stack-amt">All settled</div>
+          </button>
         </div>
 
       </section>
@@ -330,6 +312,8 @@
           <!-- Populated by JS -->
         </div>
 
+        <div id="spending-swipe-hint" class="swipe-hint-text">Tap an entry to edit · swipe left to delete</div>
+
         <!-- Footnote text -->
         <div class="spending-footer-note">
           Only the latest 200 entries of the month show here. Totals count every one.
@@ -341,16 +325,15 @@
       <section id="view-budgets" class="app-view">
 
         <!-- FOCUSED BIG WINDOW: MONTHLY BUDGET OVERVIEW -->
-        <div class="focused-hero-card">
+        <div class="focused-hero-card" id="budgets-top-card">
           <div class="hero-card-header-row">
             <span class="hero-card-tag" id="budgets-header-tag">MONTHLY BUDGETS · OCTOBER 2026</span>
-            <span id="budgets-set-count" class="entries-badge">0 set</span>
           </div>
 
           <div class="hero-amount-wrap">
             <div class="hero-amount-group">
-              <h1 id="budgets-total-val" class="hero-balance-amount">₹0</h1>
-              <span id="budgets-remaining-sub" class="hero-balance-sub">Set category limits below</span>
+              <h1 id="budgets-total-val" class="hero-balance-amount">₹0 left</h1>
+              <span id="budgets-spent-summary-text" class="hero-balance-sub">₹0 spent of ₹0 budgeted · 0%</span>
             </div>
           </div>
 
@@ -359,45 +342,26 @@
             <div class="hero-progress-track">
               <div id="budgets-progress-fill" class="hero-progress-fill" style="width: 0%;"></div>
             </div>
-            <div class="hero-spend-summary-row">
-              <span id="budgets-spent-summary-text" class="hero-spend-text">₹0 spent of ₹0 budgeted · 0%</span>
-            </div>
           </div>
 
-          <!-- Quick Action Button: Create New Category -->
-          <div class="mt-3">
-            <button type="button" class="btn btn-hero-income w-full" onclick="openCategoryModal('expense')">
-              <span class="btn-plus-icon">+</span>
-              <span>Create New Category</span>
-            </button>
+          <div id="budgets-unbudgeted-note" class="budgets-unbudgeted-note hidden">
+            Not counted: ₹0 spent in categories with no budget.
           </div>
         </div>
 
-        <!-- Category Budgets List Card -->
-        <div class="activity-section-card mt-3">
-          <div class="activity-header">
-            <h3 class="section-title">Category budgets</h3>
-            <span class="budget-hint-pill">Repeats monthly</span>
-          </div>
-          <div id="budgets-category-list" class="budgets-list">
-            <!-- Populated dynamically via JS -->
-          </div>
+        <!-- Pace Legend -->
+        <div id="budgets-pace-legend" class="budgets-pace-legend mt-3">
+          │ marks today’s pace · 0% of the month is gone
         </div>
 
-        <!-- Custom Income Categories Card (shown if any custom income categories exist) -->
-        <div id="custom-income-cats-card" class="activity-section-card mt-3 hidden">
-          <div class="activity-header">
-            <h3 class="section-title">Custom income categories</h3>
-            <button type="button" class="see-all-link" onclick="openCategoryModal('income')">+ Add</button>
-          </div>
-          <div id="custom-income-cats-list" class="custom-cats-chip-list">
-            <!-- Populated dynamically via JS -->
-          </div>
+        <!-- Grouped Category Budgets Body -->
+        <div id="budgets-body" class="budgets-body">
+          <!-- Populated dynamically via JS: Over budget, On track, No budget spent, Not used yet, No budget set -->
         </div>
 
       </section>
 
-      <!-- ================= TAB 4: SUMMARY (Matching Reference Photo 3) ================= -->
+      <!-- ================= TAB 4: SUMMARY (Matching Reference) ================= -->
       <section id="view-summary" class="app-view">
         
         <!-- FOCUSED BIG WINDOW: MONTH TOTAL -->
@@ -405,17 +369,17 @@
           <div class="hero-card-tag" id="summary-header-tag">MONTH TOTAL · OCTOBER 2026</div>
 
           <div class="hero-amount-wrap">
-            <h1 id="summary-balance-val" class="hero-balance-amount">₹0 <span class="amount-sub-badge">LEFT</span></h1>
+            <h1 id="summary-balance-val" class="hero-balance-amount">₹0 <span class="amount-sub-badge">left</span></h1>
           </div>
-          <div id="summary-carryover-stat" class="summary-carryover-stat hidden">
-            <span>Total in Hand: <strong id="summary-total-in-hand-val">₹0</strong> (includes <span id="summary-prev-carryover-val">₹0</span> from prior months)</span>
+          <div id="summary-carryover-stat" class="hero-carryover-note hidden">
+            <span>Total in hand: <strong id="summary-total-in-hand-val" class="text-emerald">₹0</strong> · includes <span id="summary-prev-carryover-val">₹0</span> from earlier months</span>
           </div>
 
           <!-- Dual Stat Boxes: Came In & Went Out -->
           <div class="hero-dual-grid mt-2">
             <div class="hero-stat-card income-stat">
               <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                 <span>CAME IN</span>
               </div>
               <div id="summary-came-in-val" class="stat-amount">₹0</div>
@@ -423,7 +387,7 @@
 
             <div class="hero-stat-card expense-stat">
               <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
                 <span>WENT OUT</span>
               </div>
               <div id="summary-went-out-val" class="stat-amount">₹0</div>
@@ -431,37 +395,32 @@
           </div>
         </div>
 
-        <!-- "Where the money went" WHITE CHART CARD (Matching Photo 3) -->
-        <div class="chart-white-card mt-3">
-          <div class="chart-white-header">
-            <h3 class="chart-white-title">Where the money went</h3>
-            <p id="chart-white-subtitle" class="chart-white-subtitle">October 2026 · ₹0 across 0 categories</p>
+        <!-- "Where the money went" DARK DONUT + MERGED BREAKDOWN CARD -->
+        <div class="activity-section-card mt-3" id="summary-donut-card">
+          <div class="activity-header">
+            <h3 class="section-title">Where the money went</h3>
+            <span id="chart-white-subtitle" class="entries-badge">0 categories</span>
           </div>
-          
-          <div class="chart-content-flex">
-            <!-- Dynamic SVG Donut / Pie Chart -->
-            <div id="pie-chart-container" class="pie-chart-wrap">
-              <!-- Rendered via JS -->
-            </div>
-            
-            <!-- Pie Chart Legend -->
-            <div id="pie-chart-legend" class="pie-chart-legend">
-              <!-- Rendered via JS -->
-            </div>
-          </div>
-        </div>
 
-        <!-- Category Breakdown Card -->
-        <div class="activity-section-card mt-3">
-          <h3 class="section-title mb-3">Category breakdown</h3>
-          <div id="summary-category-breakdown-list" class="category-breakdown-list">
+          <div class="donut-chart-wrap">
+            <svg viewBox="0 0 160 160" id="summary-donut-svg" class="donut-svg"></svg>
+            <div class="donut-center">
+              <b id="donut-center-amt">₹0</b>
+              <span id="donut-center-lbl">spent in total</span>
+            </div>
+          </div>
+
+          <div id="summary-category-breakdown-list" class="summary-merged-list">
             <!-- Populated via JS -->
           </div>
         </div>
 
         <!-- Income This Month Card -->
         <div class="activity-section-card mt-3">
-          <h3 class="section-title mb-3">Income this month</h3>
+          <div class="activity-header">
+            <h3 class="section-title">Income this month</h3>
+            <span id="summary-income-total-badge" class="entries-badge">₹0</span>
+          </div>
           <div id="summary-income-breakdown-list" class="income-breakdown-list">
             <!-- Populated via JS -->
           </div>
@@ -469,9 +428,9 @@
 
         <!-- Export CSV Button -->
         <div class="summary-actions-wrap mt-3">
-          <button class="btn btn-secondary w-full" onclick="exportCsv()">
+          <button type="button" class="btn-outline-pill w-full" onclick="exportCsv()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Download Monthly Report (CSV)</span>
+            <span>Download monthly report (CSV)</span>
           </button>
         </div>
 
@@ -571,24 +530,16 @@
 
     </main>
 
-    <!-- FLOATING ACTION BUTTON (FAB) FOR FAST 1-TAP ENTRY (Right Bottom) -->
-    <button id="main-fab-btn" class="fab-btn-corner" onclick="openFabMenu()" title="Quick Add">
-      <svg id="fab-plus-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-    </button>
-
-    <!-- FAB Quick Actions Popup Menu -->
-    <div id="fab-menu" class="fab-menu-sheet hidden">
-      <div class="fab-backdrop" onclick="closeFabMenu()"></div>
-      <div class="fab-options">
-        <button class="fab-option-btn fab-expense" onclick="closeFabMenu(); openAddModal('expense')">
-          <div class="fab-icon-bubble">-</div>
-          <span>Add Spent</span>
-        </button>
-        <button class="fab-option-btn fab-income" onclick="closeFabMenu(); openAddModal('income')">
-          <div class="fab-icon-bubble">+</div>
-          <span>Add Income</span>
-        </button>
+    <!-- FLOATING ACTION BUTTON (FAB) - Context-Aware per Tab -->
+    <div id="fab-wrap" class="fab-wrap">
+      <div id="fab-mini-menu" class="fab-mini-menu">
+        <button type="button" class="fab-mini-opt" onclick="closeFabMenu(); openAddModal('income')">↗ Add income</button>
+        <button type="button" class="fab-mini-opt is-expense" onclick="closeFabMenu(); openAddModal('expense')">＋ Add expense</button>
       </div>
+      <button type="button" id="main-fab-btn" class="fab-btn-corner" onclick="handleFabClick()" aria-label="Quick Add" title="Quick Add">
+        <svg id="fab-plus-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span id="fab-label" class="fab-label">Category</span>
+      </button>
     </div>
 
     <!-- BOTTOM APP NAVIGATION BAR (Balance, Spending, Summary) -->
@@ -919,6 +870,33 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
         <button type="button" id="confirm-delete-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PROFILE / SETTINGS MODAL (Custom Income Categories) ================= -->
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog tx-modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Profile &amp; Settings</h3>
+          <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Manage custom income categories</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeProfileModal()" aria-label="Close">✕</button>
+      </div>
+
+      <div class="activity-section-card" style="background: #121715; border-color: #1f2824;">
+        <div class="activity-header">
+          <h3 class="section-title">Custom income categories</h3>
+          <button type="button" class="see-all-link" onclick="closeProfileModal(); openCategoryModal('income')">+ Add</button>
+        </div>
+        <div id="custom-income-cats-list" class="custom-cats-chip-list">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <div class="modal-footer mt-3">
+        <button type="button" class="btn btn-secondary w-full" onclick="closeProfileModal()">Close</button>
       </div>
     </div>
   </div>
