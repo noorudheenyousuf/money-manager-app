@@ -8,6 +8,15 @@
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0a0f0d">
+  <!-- Apply the saved theme before first paint so the splash matches it -->
+  <script>
+    (function () {
+      var light = false;
+      try { light = localStorage.getItem('cashflow_theme') === 'light'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+      if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff');
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashFlow">
@@ -41,6 +50,9 @@
       visibility: visible;
       transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
     }
+    :root { color-scheme: dark; background-color: #0b0d0c; }
+    :root[data-theme="light"] { color-scheme: light; background-color: #ffffff; }
+    :root[data-theme="light"] #app-loader { background-color: #ffffff; }
     #app-loader.fade-out {
       opacity: 0;
       visibility: hidden;
