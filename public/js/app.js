@@ -738,12 +738,6 @@ function renderSummaryView() {
     categoryTotals: { income: {}, expense: {} }
   };
 
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
-
-  document.getElementById('summary-header-tag').textContent = `MONTH TOTAL · ${monthLong}`;
-  document.getElementById('summary-balance-val').innerHTML =
-    `${formatRupees(sum.balance)} <span class="amount-sub-badge">left</span>`;
-
   const summaryCarryoverEl = document.getElementById('summary-carryover-stat');
   const summaryTotalInHandEl = document.getElementById('summary-total-in-hand-val');
   const summaryPrevCarryoverEl = document.getElementById('summary-prev-carryover-val');
@@ -759,9 +753,6 @@ function renderSummaryView() {
       summaryCarryoverEl.classList.add('hidden');
     }
   }
-
-  document.getElementById('summary-came-in-val').textContent = formatRupees(sum.totalIncome);
-  document.getElementById('summary-went-out-val').textContent = formatRupees(sum.totalExpense);
 
   const incomeTotalBadge = document.getElementById('summary-income-total-badge');
   if (incomeTotalBadge) incomeTotalBadge.textContent = formatRupees(sum.totalIncome);
@@ -1095,8 +1086,16 @@ function renderProfileCustomIncomeCategories() {
   }).join('');
 }
 
+async function refreshFromSettings() {
+  closeProfileModal();
+  await refreshAllData();
+}
+window.refreshFromSettings = refreshFromSettings;
+
 function openProfileModal() {
   renderProfileCustomIncomeCategories();
+  const reportMonth = document.getElementById('settings-report-month');
+  if (reportMonth) reportMonth.textContent = `${getMonthYearFormatted(state.currentMonth, 'long')} · CSV`;
   const modal = document.getElementById('profile-modal');
   if (modal) modal.classList.remove('hidden');
 }
@@ -2282,24 +2281,42 @@ function closeFabMenu() {
 window.closeFabMenu = closeFabMenu;
 
 // Light / Dark Theme Controller
-function applyTheme(theme) {
-  const isLight = theme === 'light';
+const systemLightQuery = window.matchMedia('(prefers-color-scheme: light)');
+
+function getThemePreference() {
+  const saved = localStorage.getItem('cashflow_theme');
+  return ['system', 'light', 'dark'].includes(saved) ? saved : 'dark';
+}
+
+function initTheme() {
+  const pref = getThemePreference();
+  const isLight = pref === 'light' || (pref === 'system' && systemLightQuery.matches);
   document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   const lightBar = document.body.classList.contains('app-loading') ? '#ffffff' : '#f2f5f3';
   if (metaTheme) metaTheme.setAttribute('content', isLight ? lightBar : '#0b0d0c');
+  document.querySelectorAll('[data-theme-option]').forEach(btn => {
+    btn.setAttribute('aria-checked', String(btn.dataset.themeOption === pref));
+  });
 }
 
-function initTheme() {
-  const saved = localStorage.getItem('cashflow_theme') || 'dark';
-  applyTheme(saved);
+// pref: 'system' | 'light' | 'dark'
+function setThemePreference(pref) {
+  localStorage.setItem('cashflow_theme', pref);
+  // Read by the server's /manifest.json route (Android's bottom system bar color)
+  document.cookie = `cashflow_theme=${pref}; path=/; max-age=31536000; SameSite=Lax`;
+  initTheme();
 }
+window.setThemePreference = setThemePreference;
+
+// Follow the phone live while "System" is selected
+systemLightQuery.addEventListener('change', () => {
+  if (getThemePreference() === 'system') initTheme();
+});
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark';
-  const next = current === 'light' ? 'dark' : 'light';
-  localStorage.setItem('cashflow_theme', next);
-  applyTheme(next);
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  setThemePreference(isLight ? 'dark' : 'light');
 }
 window.toggleTheme = toggleTheme;
 

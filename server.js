@@ -20,6 +20,22 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// PWA manifest in the user's chosen theme. Android paints an installed app's bottom
+// system bar from the manifest, and re-reads it only when Chrome updates the app.
+const baseManifest = require('./public/manifest.json');
+app.get('/manifest.json', (req, res) => {
+  const pref = /(?:^|;\s*)cashflow_theme=(system|light|dark)(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+  const manifest = { ...baseManifest };
+  if (pref === 'dark') {
+    manifest.theme_color = manifest.background_color = '#0a0e0c';
+  } else if (pref === 'system') {
+    // Without a theme_color, Chrome uses the phone's own light/dark bar
+    delete manifest.theme_color;
+  }
+  res.set({ 'Cache-Control': 'no-cache', Vary: 'Cookie' });
+  res.type('application/manifest+json').send(JSON.stringify(manifest));
+});
+
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, 'public')));
 

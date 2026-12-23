@@ -6,17 +6,21 @@
   <title>CashFlow - Money Manager & Balance Tracker</title>
   
   <!-- PWA Meta Tags -->
-  <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0a0f0d">
-  <!-- Apply the saved theme before first paint so the splash matches it -->
+  <!-- Apply the saved theme before first paint so the splash matches it.
+       The cookie lets the server send a manifest in the same theme, so it must be set before the manifest link. -->
   <script>
     (function () {
-      var light = false;
-      try { light = localStorage.getItem('cashflow_theme') === 'light'; } catch (e) {}
+      var pref = 'dark';
+      try { pref = localStorage.getItem('cashflow_theme') || 'dark'; } catch (e) {}
+      var light = pref === 'light' ||
+        (pref === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
       document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+      document.cookie = 'cashflow_theme=' + pref + '; path=/; max-age=31536000; SameSite=Lax';
       if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff');
     })();
   </script>
+  <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashFlow">
@@ -379,39 +383,8 @@
       <!-- ================= TAB 4: SUMMARY (Matching Reference) ================= -->
       <section id="view-summary" class="app-view">
         
-        <!-- FOCUSED BIG WINDOW: MONTH TOTAL -->
-        <div class="focused-hero-card">
-          <div class="hero-card-tag" id="summary-header-tag">MONTH TOTAL · OCTOBER 2026</div>
-
-          <div class="hero-amount-wrap">
-            <h1 id="summary-balance-val" class="hero-balance-amount">₹0 <span class="amount-sub-badge">left</span></h1>
-          </div>
-          <div id="summary-carryover-stat" class="hero-carryover-note hidden">
-            <span>Total in hand: <strong id="summary-total-in-hand-val" class="text-emerald">₹0</strong> · includes <span id="summary-prev-carryover-val">₹0</span> from earlier months</span>
-          </div>
-
-          <!-- Dual Stat Boxes: Came In & Went Out -->
-          <div class="hero-dual-grid mt-2">
-            <div class="hero-stat-card income-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <span>CAME IN</span>
-              </div>
-              <div id="summary-came-in-val" class="stat-amount">₹0</div>
-            </div>
-
-            <div class="hero-stat-card expense-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                <span>WENT OUT</span>
-              </div>
-              <div id="summary-went-out-val" class="stat-amount">₹0</div>
-            </div>
-          </div>
-        </div>
-
         <!-- "Where the money went" DARK DONUT + MERGED BREAKDOWN CARD -->
-        <div class="activity-section-card mt-3" id="summary-donut-card">
+        <div class="activity-section-card" id="summary-donut-card">
           <div class="activity-header">
             <h3 class="section-title">Where the money went</h3>
             <span id="chart-white-subtitle" class="entries-badge">0 categories</span>
@@ -427,6 +400,11 @@
 
           <div id="summary-category-breakdown-list" class="summary-merged-list">
             <!-- Populated via JS -->
+          </div>
+
+          <!-- Total in hand (shown only when earlier months carry over) -->
+          <div id="summary-carryover-stat" class="hero-carryover-note summary-carryover-footer hidden">
+            <span>Total in hand: <strong id="summary-total-in-hand-val" class="text-emerald">₹0</strong> · includes <span id="summary-prev-carryover-val">₹0</span> from earlier months</span>
           </div>
         </div>
 
@@ -900,25 +878,60 @@
     </div>
   </div>
 
-  <!-- ================= PROFILE / SETTINGS MODAL (Custom Income Categories) ================= -->
-  <div id="profile-modal" class="modal-backdrop hidden">
+  <!-- ================= PROFILE / SETTINGS MODAL ================= -->
+  <div id="profile-modal" class="modal-backdrop hidden" onclick="if (event.target === this) closeProfileModal()">
     <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
         <div>
           <h3 class="modal-title">Profile &amp; Settings</h3>
-          <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Manage custom income categories</p>
+          <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Theme, categories and data</p>
         </div>
         <button type="button" class="modal-close-btn" onclick="closeProfileModal()" aria-label="Close">✕</button>
       </div>
 
-      <div class="activity-section-card" style="background: #121715; border-color: #1f2824;">
+      <div class="settings-group">
+        <h4 class="settings-group-title" id="appearance-title">Appearance</h4>
+        <div class="theme-options" role="radiogroup" aria-labelledby="appearance-title">
+          <button type="button" class="theme-option" role="radio" aria-checked="false" data-theme-option="system" onclick="setThemePreference('system')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+            <span>System</span>
+          </button>
+          <button type="button" class="theme-option" role="radio" aria-checked="false" data-theme-option="light" onclick="setThemePreference('light')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>Light</span>
+          </button>
+          <button type="button" class="theme-option" role="radio" aria-checked="false" data-theme-option="dark" onclick="setThemePreference('dark')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-group">
         <div class="activity-header">
-          <h3 class="section-title">Custom income categories</h3>
+          <h4 class="settings-group-title">Custom income categories</h4>
           <button type="button" class="see-all-link" onclick="closeProfileModal(); openCategoryModal('income')">+ Add</button>
         </div>
         <div id="custom-income-cats-list" class="custom-cats-chip-list">
           <!-- Populated via JS -->
         </div>
+      </div>
+
+      <div class="settings-group">
+        <h4 class="settings-group-title">Data &amp; app</h4>
+        <button type="button" class="settings-row" onclick="exportCsv()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Download report</span>
+          <small id="settings-report-month"></small>
+        </button>
+        <button type="button" class="settings-row" onclick="refreshFromSettings()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>Refresh data</span>
+        </button>
+        <button type="button" id="pwa-install-btn" class="settings-row hidden">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>
+          <span>Install app on this phone</span>
+        </button>
       </div>
 
       <div class="modal-footer mt-3">
