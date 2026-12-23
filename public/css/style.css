@@ -2540,6 +2540,10 @@ body {
   margin-bottom: 12px;
 }
 
+.summary-carryover-footer {
+  margin: 14px 0 0;
+}
+
 .hero-carryover-note.hidden {
   display: none;
 }

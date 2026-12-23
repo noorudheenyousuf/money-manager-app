@@ -379,39 +379,8 @@
       <!-- ================= TAB 4: SUMMARY (Matching Reference) ================= -->
       <section id="view-summary" class="app-view">
         
-        <!-- FOCUSED BIG WINDOW: MONTH TOTAL -->
-        <div class="focused-hero-card">
-          <div class="hero-card-tag" id="summary-header-tag">MONTH TOTAL · OCTOBER 2026</div>
-
-          <div class="hero-amount-wrap">
-            <h1 id="summary-balance-val" class="hero-balance-amount">₹0 <span class="amount-sub-badge">left</span></h1>
-          </div>
-          <div id="summary-carryover-stat" class="hero-carryover-note hidden">
-            <span>Total in hand: <strong id="summary-total-in-hand-val" class="text-emerald">₹0</strong> · includes <span id="summary-prev-carryover-val">₹0</span> from earlier months</span>
-          </div>
-
-          <!-- Dual Stat Boxes: Came In & Went Out -->
-          <div class="hero-dual-grid mt-2">
-            <div class="hero-stat-card income-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <span>CAME IN</span>
-              </div>
-              <div id="summary-came-in-val" class="stat-amount">₹0</div>
-            </div>
-
-            <div class="hero-stat-card expense-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                <span>WENT OUT</span>
-              </div>
-              <div id="summary-went-out-val" class="stat-amount">₹0</div>
-            </div>
-          </div>
-        </div>
-
         <!-- "Where the money went" DARK DONUT + MERGED BREAKDOWN CARD -->
-        <div class="activity-section-card mt-3" id="summary-donut-card">
+        <div class="activity-section-card" id="summary-donut-card">
           <div class="activity-header">
             <h3 class="section-title">Where the money went</h3>
             <span id="chart-white-subtitle" class="entries-badge">0 categories</span>
@@ -427,6 +396,11 @@
 
           <div id="summary-category-breakdown-list" class="summary-merged-list">
             <!-- Populated via JS -->
+          </div>
+
+          <!-- Total in hand (shown only when earlier months carry over) -->
+          <div id="summary-carryover-stat" class="hero-carryover-note summary-carryover-footer hidden">
+            <span>Total in hand: <strong id="summary-total-in-hand-val" class="text-emerald">₹0</strong> · includes <span id="summary-prev-carryover-val">₹0</span> from earlier months</span>
           </div>
         </div>
 

@@ -738,12 +738,6 @@ function renderSummaryView() {
     categoryTotals: { income: {}, expense: {} }
   };
 
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
-
-  document.getElementById('summary-header-tag').textContent = `MONTH TOTAL · ${monthLong}`;
-  document.getElementById('summary-balance-val').innerHTML =
-    `${formatRupees(sum.balance)} <span class="amount-sub-badge">left</span>`;
-
   const summaryCarryoverEl = document.getElementById('summary-carryover-stat');
   const summaryTotalInHandEl = document.getElementById('summary-total-in-hand-val');
   const summaryPrevCarryoverEl = document.getElementById('summary-prev-carryover-val');
@@ -759,9 +753,6 @@ function renderSummaryView() {
       summaryCarryoverEl.classList.add('hidden');
     }
   }
-
-  document.getElementById('summary-came-in-val').textContent = formatRupees(sum.totalIncome);
-  document.getElementById('summary-went-out-val').textContent = formatRupees(sum.totalExpense);
 
   const incomeTotalBadge = document.getElementById('summary-income-total-badge');
   if (incomeTotalBadge) incomeTotalBadge.textContent = formatRupees(sum.totalIncome);
