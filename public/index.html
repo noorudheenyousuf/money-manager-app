@@ -8,6 +8,15 @@
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0a0f0d">
+  <!-- Apply the saved theme before first paint so the splash matches it -->
+  <script>
+    (function () {
+      var light = false;
+      try { light = localStorage.getItem('cashflow_theme') === 'light'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+      if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff');
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashFlow">
@@ -41,6 +50,9 @@
       visibility: visible;
       transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
     }
+    :root { color-scheme: dark; background-color: #0b0d0c; }
+    :root[data-theme="light"] { color-scheme: light; background-color: #ffffff; }
+    :root[data-theme="light"] #app-loader { background-color: #ffffff; }
     #app-loader.fade-out {
       opacity: 0;
       visibility: hidden;
@@ -138,10 +150,9 @@
           </button>
         </div>
 
-        <!-- Theme Toggle Button (Sun / Moon) -->
+        <!-- Theme Toggle Button (always a sun) -->
         <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" title="Switch Light / Dark mode" aria-label="Toggle Light or Dark mode">
           <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg id="theme-icon-moon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
 
         <!-- User Profile Avatar -->

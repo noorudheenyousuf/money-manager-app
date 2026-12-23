@@ -3142,8 +3142,30 @@ body {
 }
 
 :root[data-theme="light"] .bottom-nav {
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   border-top-color: var(--border-color);
+}
+
+/* Keep the area under the bottom nav (system gesture bar / overscroll) white */
+:root[data-theme="light"] .bottom-nav::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  :root[data-theme="light"] body {
+    background-color: #ffffff;
+  }
+}
+
+:root[data-theme="light"] .loader-progress-track {
+  background: rgba(16, 21, 19, 0.08);
 }
 
 :root[data-theme="light"] .modal-dialog,

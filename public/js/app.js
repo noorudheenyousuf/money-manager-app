@@ -2285,12 +2285,9 @@ window.closeFabMenu = closeFabMenu;
 function applyTheme(theme) {
   const isLight = theme === 'light';
   document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
-  const sunIcon = document.getElementById('theme-icon-sun');
-  const moonIcon = document.getElementById('theme-icon-moon');
-  if (sunIcon) sunIcon.classList.toggle('hidden', isLight);
-  if (moonIcon) moonIcon.classList.toggle('hidden', !isLight);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f2f5f3' : '#0b0d0c');
+  const lightBar = document.body.classList.contains('app-loading') ? '#ffffff' : '#f2f5f3';
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? lightBar : '#0b0d0c');
 }
 
 function initTheme() {
@@ -2472,6 +2469,8 @@ function hideAppLoader() {
   document.body.classList.remove('app-loading');
   if (!loader || loader.classList.contains('fade-out')) return;
 
+  // Splash is pure white in light mode; restore the header's status bar color
+  initTheme();
   loader.classList.add('fade-out');
   setTimeout(() => {
     loader.style.display = 'none';
