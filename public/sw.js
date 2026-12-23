@@ -1,11 +1,10 @@
-const CACHE_NAME = 'cashflow-v2.9.6';
+const CACHE_NAME = 'cashflow-v2.9.7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/css/style.css',
   '/js/app.js',
   '/js/pwa.js',
-  '/manifest.json',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -41,6 +40,9 @@ self.addEventListener('activate', (event) => {
 // Fetch: Strategy
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // The manifest depends on the theme cookie, so always let the browser fetch it fresh
+  if (url.pathname === '/manifest.json') return;
 
   // If API request, use Network First, fallback to cached response if any
   if (url.pathname.startsWith('/api/')) {
