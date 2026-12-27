@@ -2065,8 +2065,9 @@ function renderVaultCardsList() {
   }).join('');
 
   if (state.inlineVaultAction && state.inlineVaultAction.cardId) {
+    const { cardId } = state.inlineVaultAction;
     setTimeout(() => {
-      const inp = document.getElementById(`inline-amt-${state.inlineVaultAction.cardId}`);
+      const inp = document.getElementById(`inline-amt-${cardId}`);
       if (inp) inp.focus();
     }, 30);
     const input = container.querySelector('.vault-inline-input');
