@@ -1304,6 +1304,8 @@ body {
   gap: 10px;
 }
 
+.fab-options.hidden { display: none; }
+
 .fab-option-btn {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -2328,8 +2330,8 @@ body {
 }
 
 .debt-status-badge.borrowed {
-  background: rgba(244, 63, 94, 0.14);
-  color: #fb7185;
+  background: var(--color-rose-bg);
+  color: var(--color-rose);
 }
 
 .debt-status-badge.settled {
@@ -2337,16 +2339,87 @@ body {
   color: #94a3b8;
 }
 
-.tx-row-item.is-settled {
-  opacity: 0.62;
+/* Lend & Borrow record rows */
+.swipe-row-inner.debt-row {
+  gap: 10px;
+  padding: 12px 0;
 }
 
-.tx-settle-btn {
-  color: var(--color-emerald-light);
+.debt-row-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: #1a211c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.debt-row.lent .debt-row-icon { color: #6fdc8c; }
+.debt-row.borrowed .debt-row-icon { color: #fb7185; }
+
+.debt-row-info {
+  flex: 1;
+  min-width: 0;
 }
 
-.tx-settle-btn:hover {
-  background: rgba(34, 197, 94, 0.15);
+.debt-row-name,
+.debt-row-sub {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.debt-row-name {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.debt-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.debt-row-meta .debt-status-badge { flex: none; }
+
+.debt-row-sub {
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.debt-row-amount {
+  flex: none;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+.debt-row.lent .debt-row-amount { color: var(--color-emerald); }
+.debt-row.borrowed .debt-row-amount { color: var(--color-rose); }
+
+.debt-settle-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: #1a211c;
+  color: #6fdc8c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.debt-settle-btn:disabled { opacity: 0.5; }
+
+/* Dim the contents, not the row: the red delete button sits behind it */
+.debt-row.is-settled > :not(.debt-settle-btn) { opacity: 0.6; }
+.debt-row.is-settled .debt-settle-btn {
+  background: var(--color-emerald);
+  color: #ffffff;
 }
 
 /* Individual Savings Vault Cards + Inline Add/Withdraw */

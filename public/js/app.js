@@ -1405,7 +1405,7 @@ function updateFabForTab(tabName) {
     state.fabMorphTimer = null;
   }
 
-  if (tabName === 'vault' || tabName === 'debts') {
+  if (tabName === 'vault') {
     fabWrap.classList.add('hidden');
     fabBtn.classList.remove('fab-expanded');
     return;
@@ -1421,12 +1421,12 @@ function updateFabForTab(tabName) {
     }, 3000);
   } else {
     fabBtn.classList.remove('fab-expanded');
-    fabBtn.title = tabName === 'balance' ? 'Quick Add' : 'Add Expense';
+    fabBtn.title = tabName === 'balance' ? 'Quick Add' : (tabName === 'debts' ? 'Lend or Borrow' : 'Add Expense');
   }
 }
 
 function handleFabClick() {
-  if (state.activeTab === 'balance' || state.activeTab === 'summary') {
+  if (['balance', 'summary', 'debts'].includes(state.activeTab)) {
     openFabMenu();
   } else if (state.activeTab === 'spending') {
     openAddModal('expense');
@@ -2110,40 +2110,31 @@ function renderDebtsPanel() {
   listEl.innerHTML = filtered.map(d => {
     const isLent = d.type === 'lent';
     const isSettled = d.status === 'settled';
-    const badgeClass = isSettled ? 'settled' : (isLent ? 'lent' : 'borrowed');
+    const badgeClass = isSettled ? 'settled' : d.type;
     const badgeText = isSettled ? 'Settled' : (isLent ? 'To Receive' : 'To Pay');
-    const subParts = [formatDateDisplay(d.date)];
-    if (d.notes) subParts.push(d.notes);
-
-    const svgIcon = isLent
-      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`
-      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>`;
+    const subText = [formatDateDisplay(d.date), d.notes].filter(Boolean).join(' · ');
+    const arrow = isLent
+      ? '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'
+      : '<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>';
 
     return `
-      <div class="activity-item tx-row-item ${isSettled ? 'is-settled' : ''}">
-        <div class="activity-item-left" onclick="openEditDebtModal('${d._id}')" style="cursor: pointer;" title="Tap to edit">
-          <div class="activity-icon-bubble">${svgIcon}</div>
-          <div class="activity-item-info">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="activity-item-title">${escapeHtml(d.personName)}</span>
+      <div class="swipe-wrap">
+        <button type="button" class="swipe-del-btn" data-swipe-del="${d._id}">Delete</button>
+        <div class="swipe-row-inner debt-row ${d.type} ${isSettled ? 'is-settled' : ''}" data-swipe-id="${d._id}">
+          <div class="debt-row-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">${arrow}</svg>
+          </div>
+          <div class="debt-row-info">
+            <span class="debt-row-name">${escapeHtml(d.personName)}</span>
+            <div class="debt-row-meta">
               <span class="debt-status-badge ${badgeClass}">${badgeText}</span>
+              <span class="debt-row-sub">${escapeHtml(subText)}</span>
             </div>
-            <span class="activity-item-sub">${escapeHtml(subParts.join(' · '))}</span>
           </div>
-        </div>
-        <div class="tx-row-right">
-          <span class="activity-item-amount ${isLent ? 'income' : 'expense'}">${formatRupees(d.amount)}</span>
-          <div class="tx-action-group">
-            <button type="button" class="tx-action-btn tx-settle-btn" onclick="toggleDebtStatus('${d._id}', '${isSettled ? 'pending' : 'settled'}')" title="${isSettled ? 'Reopen as pending' : 'Mark as settled'}">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
-            </button>
-            <button type="button" class="tx-action-btn tx-edit-btn" onclick="openEditDebtModal('${d._id}')" title="Edit record">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button type="button" class="tx-action-btn tx-trash-btn" onclick="confirmDeleteDebt('${d._id}')" title="Delete record">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </button>
-          </div>
+          <span class="debt-row-amount">${formatRupees(d.amount)}</span>
+          <button type="button" class="debt-settle-btn" data-debt-settle="${d._id}" data-next-status="${isSettled ? 'pending' : 'settled'}" aria-label="${isSettled ? 'Mark as pending' : 'Mark as settled'}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
         </div>
       </div>
     `;
@@ -2270,6 +2261,9 @@ window.toggleDebtStatus = toggleDebtStatus;
 // Floating Action Button (2-Card Bottom Sheet)
 function openFabMenu() {
   const menu = document.getElementById('fab-menu');
+  const isDebts = state.activeTab === 'debts';
+  document.getElementById('fab-options-tx').classList.toggle('hidden', isDebts);
+  document.getElementById('fab-options-debt').classList.toggle('hidden', !isDebts);
   if (menu) menu.classList.remove('hidden');
 }
 window.openFabMenu = openFabMenu;
@@ -2334,7 +2328,7 @@ function initSwipeLists() {
 
   const onPointerDown = (ev) => {
     const row = ev.target.closest('.swipe-row-inner');
-    if (!row) return;
+    if (!row || ev.target.closest('.debt-settle-btn')) return;
     if (openRow && openRow !== row) {
       openRow.style.transform = '';
       openRow = null;
@@ -2409,7 +2403,8 @@ function initSwipeLists() {
 
     if (elapsed < 350 && distX < 8 && distY < 8 && scrollDelta < 5) {
       const txId = row.dataset.swipeId;
-      if (txId) openEditModal(txId);
+      if (txId && row.classList.contains('debt-row')) openEditDebtModal(txId);
+      else if (txId) openEditModal(txId);
     }
   };
 
@@ -2422,7 +2417,7 @@ function initSwipeLists() {
     cancelled = true;
   };
 
-  ['recent-activity-list', 'spending-grouped-list'].forEach(id => {
+  ['recent-activity-list', 'spending-grouped-list', 'debts-entries-list'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('pointerdown', onPointerDown);
@@ -2432,7 +2427,14 @@ function initSwipeLists() {
     el.addEventListener('click', (ev) => {
       const delBtn = ev.target.closest('.swipe-del-btn');
       if (delBtn && delBtn.dataset.swipeDel) {
-        confirmDeleteTx(delBtn.dataset.swipeDel);
+        if (id === 'debts-entries-list') confirmDeleteDebt(delBtn.dataset.swipeDel);
+        else confirmDeleteTx(delBtn.dataset.swipeDel);
+      }
+      const settleBtn = ev.target.closest('[data-debt-settle]');
+      if (settleBtn) {
+        settleBtn.disabled = true;
+        toggleDebtStatus(settleBtn.dataset.debtSettle, settleBtn.dataset.nextStatus)
+          .finally(() => { settleBtn.disabled = false; });
       }
     });
   });
