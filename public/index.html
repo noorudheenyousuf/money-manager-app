@@ -104,6 +104,9 @@
     <span>⚠️ Offline mode active. Transactions are saved locally and will sync when reconnected.</span>
   </div>
 
+  <!-- Shown only when saving to the server takes long -->
+  <div id="outbox-banner" class="outbox-banner hidden" role="status"></div>
+
   <!-- Main Mobile App Wrapper -->
   <div class="app-container">
 
@@ -454,6 +457,27 @@
 
       </section>
 
+      <!-- ================= SEPARATE PAGE: FULL HISTORY OF ONE VAULT CARD ================= -->
+      <section id="view-vault-history" class="app-view">
+
+        <div class="ledgers-top-bar">
+          <button type="button" class="ledgers-back-btn" onclick="switchTab('vault')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Savings Vault</span>
+          </button>
+          <span class="ledgers-isolated-pill">Not in main balance</span>
+        </div>
+
+        <div class="vault-item-card mt-2">
+          <span id="vault-history-name" class="vault-item-name"></span>
+          <div id="vault-history-balance" class="vault-item-amount">₹0</div>
+          <ul id="vault-history-list" class="vault-history-list">
+            <!-- Populated via JS -->
+          </ul>
+        </div>
+
+      </section>
+
       <!-- ================= SEPARATE PAGE: LEND & BORROW ================= -->
       <section id="view-debts" class="app-view">
 
@@ -503,7 +527,7 @@
 
         <!-- Debt Filter Chips -->
         <div id="debts-filter-chips" class="spending-chips-row mt-3">
-          <button type="button" class="chip-pill active" onclick="setDebtFilter('all')">All</button>
+          <button type="button" class="chip-pill active" onclick="setDebtFilter('pending')">Pending</button>
           <button type="button" class="chip-pill" onclick="setDebtFilter('lent')">Lend</button>
           <button type="button" class="chip-pill" onclick="setDebtFilter('borrowed')">Borrow</button>
           <button type="button" class="chip-pill" onclick="setDebtFilter('settled')">Settled</button>
@@ -951,9 +975,10 @@
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" role="status"></div>
 
   <!-- Scripts -->
+  <script src="/js/outbox.js"></script>
   <script src="/js/pwa.js"></script>
   <script src="/js/app.js"></script>
 </body>

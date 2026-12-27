@@ -1,5 +1,13 @@
 const mongoose = require('mongoose');
 
+// One line of a card's history: the balance before, and what was added or taken
+const VaultHistorySchema = new mongoose.Schema({
+  before: { type: Number, required: true },
+  delta: { type: Number, required: true },
+  kind: { type: String, enum: ['open', 'add', 'withdraw', 'edit'], required: true },
+  at: { type: Date, default: Date.now }
+});
+
 const VaultCardSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -11,7 +19,8 @@ const VaultCardSchema = new mongoose.Schema({
     type: Number,
     default: 0,
     min: [0, 'Balance cannot be negative']
-  }
+  },
+  history: [VaultHistorySchema] // oldest first
 }, {
   timestamps: true
 });
