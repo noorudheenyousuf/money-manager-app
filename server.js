@@ -69,6 +69,27 @@ function getMonthYearStr(date) {
   return `${year}-${month}`;
 }
 
+// Records are created with an id made on the phone, so a repeated request
+// (double tap, retry after a lost connection) never saves the same thing twice.
+function clientId(value) {
+  return typeof value === 'string' && /^[0-9a-f]{24}$/i.test(value) ? { _id: value } : {};
+}
+
+async function saveOnce(doc) {
+  try {
+    return await doc.save();
+  } catch (error) {
+    const existing = error.code === 11000 ? await doc.constructor.findById(doc._id) : null;
+    if (existing) return existing;
+    throw error;
+  }
+}
+
+function clientTime(value) {
+  const d = value ? new Date(value) : new Date();
+  return isNaN(d) ? new Date() : d;
+}
+
 // ==========================================
 // API ROUTES
 // ==========================================
@@ -144,6 +165,7 @@ app.post('/api/transactions', async (req, res) => {
     const monthYear = getMonthYearStr(txDate);
 
     const transaction = new Transaction({
+      ...clientId(req.body._id),
       type,
       amount: numAmount,
       category: category.trim(),
@@ -153,7 +175,7 @@ app.post('/api/transactions', async (req, res) => {
       monthYear
     });
 
-    const saved = await transaction.save();
+    const saved = await saveOnce(transaction);
     res.status(201).json({ success: true, data: saved });
   } catch (error) {
     console.error('Error creating transaction:', error);
@@ -524,11 +546,15 @@ app.post('/api/categories', async (req, res) => {
 
     const cleanName = name.trim();
     const existing = await Category.findOne({ nameLower: cleanName.toLowerCase(), type });
+    if (existing && existing.id === req.body._id) {
+      return res.json({ success: true, data: existing });
+    }
     if (existing) {
       return res.status(409).json({ success: false, message: `Category "${cleanName}" already exists` });
     }
 
     const category = new Category({
+      ...clientId(req.body._id),
       name: cleanName,
       nameLower: cleanName.toLowerCase(),
       type,
@@ -761,9 +787,41 @@ app.delete('/api/vault/:id', async (req, res) => {
 // 12B. VAULT CARDS API (Individual Topic/Person Cards)
 // ==========================================
 
+const round2 = n => Math.round(n * 100) / 100;
+
+// Change a card's balance and record it in the same write, so the two always agree.
+// getDelta(balance) returns the change, or null to refuse it. opId makes retries harmless.
+async function changeVaultBalance(cardId, { opId, kind, at, getDelta }) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const card = await VaultCard.findById(cardId).lean();
+    if (!card) return { status: 'missing' };
+    if (opId && (card.history || []).some(h => String(h._id) === opId)) return { status: 'ok' };
+
+    const before = card.balance || 0;
+    const delta = getDelta(before);
+    if (delta === null) return { status: 'refused', card };
+    if (delta === 0) return { status: 'ok' };
+
+    // Matches only if nothing else changed the balance since it was read
+    const result = await VaultCard.updateOne(
+      { _id: cardId, balance: card.balance, ...(opId && { 'history._id': { $ne: opId } }) },
+      {
+        $set: { balance: round2(before + delta) },
+        $push: { history: { ...clientId(opId), before, delta, kind, at: clientTime(at) } }
+      },
+      { runValidators: true }
+    );
+    if (result.modifiedCount === 1) return { status: 'ok' };
+  }
+  throw new Error('Vault card is busy, please try again');
+}
+
+// Cards come with their latest 6 changes: 5 to show, and a 6th that means "there is more"
+const recentVaultCards = filter => VaultCard.find(filter, { history: { $slice: -6 } });
+
 app.get('/api/vault/cards', async (req, res) => {
   try {
-    const cards = await VaultCard.find().sort({ createdAt: -1 }).lean();
+    const cards = await recentVaultCards({}).sort({ createdAt: -1 }).lean();
     res.json({ success: true, data: cards });
   } catch (error) {
     console.error('Error fetching vault cards:', error);
@@ -771,18 +829,36 @@ app.get('/api/vault/cards', async (req, res) => {
   }
 });
 
+app.get('/api/vault/cards/:id/history', async (req, res) => {
+  try {
+    const card = await VaultCard.findById(req.params.id).lean();
+    if (!card) {
+      return res.status(404).json({ success: false, message: 'Card not found' });
+    }
+    res.json({ success: true, data: card.history || [] });
+  } catch (error) {
+    console.error('Error fetching vault history:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch history', error: error.message });
+  }
+});
+
 app.post('/api/vault/cards', async (req, res) => {
   try {
-    const { name, balance = 0 } = req.body;
+    const { name, balance = 0, at } = req.body;
     if (!name || !name.trim()) {
       return res.status(400).json({ success: false, message: 'Card name is required' });
     }
-    const numBal = parseFloat(balance) || 0;
+    const numBal = round2(parseFloat(balance) || 0);
     if (numBal < 0) {
       return res.status(400).json({ success: false, message: 'Amount cannot be negative' });
     }
-    const card = new VaultCard({ name: name.trim(), balance: numBal });
-    const saved = await card.save();
+    const card = new VaultCard({
+      ...clientId(req.body._id),
+      name: name.trim(),
+      balance: numBal,
+      history: numBal > 0 ? [{ before: 0, delta: numBal, kind: 'open', at: clientTime(at) }] : []
+    });
+    const saved = await saveOnce(card);
     res.status(201).json({ success: true, data: saved });
   } catch (error) {
     console.error('Error creating vault card:', error);
@@ -792,26 +868,28 @@ app.post('/api/vault/cards', async (req, res) => {
 
 app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
   try {
-    const { action, amount } = req.body;
+    const { action, amount, opId, at } = req.body;
     if (!['add', 'withdraw'].includes(action)) {
       return res.status(400).json({ success: false, message: 'Action must be "add" or "withdraw"' });
     }
-    const numAmt = parseFloat(amount);
+    const numAmt = round2(parseFloat(amount));
     if (isNaN(numAmt) || numAmt <= 0) {
       return res.status(400).json({ success: false, message: 'Amount must be greater than zero' });
     }
 
-    const card = await VaultCard.findById(req.params.id);
-    if (!card) {
+    const { status, card } = await changeVaultBalance(req.params.id, {
+      opId: clientId(opId)._id,
+      kind: action,
+      at,
+      getDelta: balance => (action === 'add' ? numAmt : (numAmt > balance ? null : -numAmt))
+    });
+    if (status === 'missing') {
       return res.status(404).json({ success: false, message: 'Card not found' });
     }
-
-    if (action === 'withdraw' && numAmt > card.balance) {
+    if (status === 'refused') {
       return res.status(400).json({ success: false, message: `Insufficient balance in ${card.name} (₹${card.balance})` });
     }
-
-    card.balance = action === 'add' ? card.balance + numAmt : card.balance - numAmt;
-    const saved = await card.save();
+    const [saved] = await recentVaultCards({ _id: req.params.id }).lean();
     res.json({ success: true, data: saved });
   } catch (error) {
     console.error('Error adjusting vault card:', error);
@@ -821,21 +899,28 @@ app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
 
 app.put('/api/vault/cards/:id', async (req, res) => {
   try {
-    const { name, balance } = req.body;
-    const updateData = {};
-    if (name !== undefined) {
-      if (!name.trim()) return res.status(400).json({ success: false, message: 'Card name cannot be empty' });
-      updateData.name = name.trim();
+    const { name, balance, opId, at } = req.body;
+    if (name !== undefined && !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Card name cannot be empty' });
     }
-    if (balance !== undefined) {
-      const numBal = parseFloat(balance);
-      if (isNaN(numBal) || numBal < 0) {
-        return res.status(400).json({ success: false, message: 'Balance cannot be negative' });
-      }
-      updateData.balance = numBal;
+    const numBal = balance === undefined ? null : round2(parseFloat(balance));
+    if (numBal !== null && (isNaN(numBal) || numBal < 0)) {
+      return res.status(400).json({ success: false, message: 'Balance cannot be negative' });
     }
 
-    const updated = await VaultCard.findByIdAndUpdate(req.params.id, updateData, { new: true, runValidators: true });
+    if (name !== undefined) {
+      await VaultCard.updateOne({ _id: req.params.id }, { name: name.trim() }, { runValidators: true });
+    }
+    if (numBal !== null) {
+      await changeVaultBalance(req.params.id, {
+        opId: clientId(opId)._id,
+        kind: 'edit',
+        at,
+        getDelta: current => round2(numBal - current)
+      });
+    }
+
+    const [updated] = await recentVaultCards({ _id: req.params.id }).lean();
     if (!updated) {
       return res.status(404).json({ success: false, message: 'Card not found' });
     }
@@ -907,6 +992,7 @@ app.post('/api/debts', async (req, res) => {
     }
 
     const entry = new DebtEntry({
+      ...clientId(req.body._id),
       type,
       personName: personName.trim(),
       amount: numAmount,
@@ -915,7 +1001,7 @@ app.post('/api/debts', async (req, res) => {
       notes: notes ? notes.trim() : ''
     });
 
-    const saved = await entry.save();
+    const saved = await saveOnce(entry);
     res.status(201).json({ success: true, data: saved });
   } catch (error) {
     console.error('Error creating debt entry:', error);
