@@ -61,6 +61,7 @@ const state = {
   vaultCards: [],
   openVaultCardId: null, // card whose history is unfolded
   vaultHistory: null, // { cardId, entries } for the full history page
+  shownVaultBefore: new Set(), // history entries showing the balance before them
   vaultEntryForm: null, // open add/withdraw sheet: { cardId, action, entryId? }
   debtEntries: [],
   debtTotalToReceive: 0,
@@ -514,6 +515,12 @@ function renderHeader() {
 // 2. RENDER TAB 1: BALANCE (Photo 1 Reference)
 // ========================================================
 
+// Long amounts get smaller type so that they always fit in full
+function setAmountText(el, amount, maxChars) {
+  el.textContent = formatRupees(amount);
+  el.classList.toggle('is-long', el.textContent.length > maxChars);
+}
+
 function renderBalanceView() {
   const sum = state.summary || {
     totalIncome: 0,
@@ -547,24 +554,17 @@ function renderBalanceView() {
 
   const heroCardTag = document.getElementById('hero-card-tag');
   if (heroCardTag) {
-    heroCardTag.textContent = isTotal ? 'TOTAL MONEY IN HAND' : `MONEY LEFT · ${monthNameOnly.toUpperCase()}`;
+    heroCardTag.textContent = isTotal ? 'Total money in hand' : `Money left · ${monthNameOnly}`;
   }
 
   const heroBalanceEl = document.getElementById('hero-balance-val');
-  heroBalanceEl.textContent = formatRupees(displayBalance);
+  setAmountText(heroBalanceEl, displayBalance, 11);
   heroBalanceEl.classList.toggle('text-danger', displayBalance < 0);
 
   // Carryover Note (shown ONLY in Total mode)
   const carryoverNote = document.getElementById('hero-carryover-note');
-  const carryoverText = document.getElementById('hero-carryover-text');
-  if (carryoverNote && carryoverText) {
-    if (isTotal) {
-      carryoverNote.classList.remove('hidden');
-      carryoverText.textContent = `Includes ${formatRupees(prevBal)} saved from previous months`;
-    } else {
-      carryoverNote.classList.add('hidden');
-    }
-  }
+  carryoverNote.classList.toggle('hidden', !isTotal);
+  carryoverNote.textContent = `Includes ${formatRupees(prevBal)} saved from previous months`;
 
   // Progress Bar & Spend Summary follow the switch
   const fundsBase = isTotal ? (sum.totalIncome + prevBal) : sum.totalIncome;
@@ -573,19 +573,18 @@ function renderBalanceView() {
   document.getElementById('hero-spent-summary-text').textContent =
     `${spentPct}% of ${isTotal ? 'total funds' : 'income'} spent`;
 
-  // Dual Stat Cards (Income In / Spent Out)
-  document.getElementById('hero-income-val').textContent = formatRupees(sum.totalIncome);
-  document.getElementById('hero-expense-val').textContent = formatRupees(sum.totalExpense);
+  // Income / Spent
+  setAmountText(document.getElementById('hero-income-val'), sum.totalIncome, 9);
+  setAmountText(document.getElementById('hero-expense-val'), sum.totalExpense, 9);
 
   // Daily Allowance follows the switch
   const allowanceNote = document.getElementById('hero-daily-allowance-note');
-  if (sum.isCurrentMonth && sum.daysLeft > 0) {
-    allowanceNote.style.display = 'block';
+  const showAllowance = sum.isCurrentMonth && sum.daysLeft > 0;
+  allowanceNote.classList.toggle('hidden', !showAllowance);
+  if (showAllowance) {
     const dailyVal = displayBalance > 0 ? Math.round(displayBalance / sum.daysLeft) : 0;
-    document.getElementById('hero-daily-allowance-val').textContent = formatRupees(dailyVal);
-    document.getElementById('hero-days-left-val').textContent = sum.daysLeft;
-  } else {
-    allowanceNote.style.display = 'none';
+    setAmountText(document.getElementById('hero-daily-allowance-val'), dailyVal, 9);
+    document.getElementById('hero-days-left-val').textContent = `${sum.daysLeft} ${sum.daysLeft === 1 ? 'day' : 'days'}`;
   }
 
   // Welcome Income Prompt Banner
@@ -1498,7 +1497,7 @@ function updateFabForTab(tabName) {
     state.fabMorphTimer = null;
   }
 
-  if (tabName === 'vault' || tabName === 'vault-history') {
+  if (tabName === 'vault-history') {
     fabWrap.classList.add('hidden');
     fabBtn.classList.remove('fab-expanded');
     return;
@@ -1514,7 +1513,7 @@ function updateFabForTab(tabName) {
     }, 3000);
   } else {
     fabBtn.classList.remove('fab-expanded');
-    fabBtn.title = tabName === 'balance' ? 'Quick Add' : (tabName === 'debts' ? 'Lend or Borrow' : 'Add Expense');
+    fabBtn.title = tabName === 'balance' ? 'Quick Add' : ({ debts: 'Lend or Borrow', vault: 'New Vault Card' }[tabName] || 'Add Expense');
   }
 }
 
@@ -1525,6 +1524,8 @@ function handleFabClick() {
     openAddModal('expense');
   } else if (state.activeTab === 'budgets') {
     openCategoryModal('expense');
+  } else if (state.activeTab === 'vault') {
+    openVaultCardModal();
   }
 }
 window.handleFabClick = handleFabClick;
@@ -1881,7 +1882,7 @@ function executeDeleteTx() {
     const cardId = state.pendingDeleteCardId;
     const amended = amendVaultHistory(vaultEntriesOf(cardId), id, null);
     if (!amended) return;
-    applyVaultHistory(cardId, amended);
+    applyVaultHistory(cardId, amended, -1);
     queueWrite('vault', 'DELETE', `/api/vault/cards/${cardId}/history/${id}`);
     showToast('Entry deleted', 'success');
   } else if (kind === 'debt') {
@@ -1933,28 +1934,69 @@ async function refreshVaultCards() {
   }
 }
 
-// "₹1,300 − ₹400": the balance before, then what was added or taken
-function vaultHistoryRow(cardId, h) {
-  const isAdd = h.delta >= 0;
-  const tag = h.kind === 'edit' ? 'balance edited' : h.amended ? 'edited' : '';
+const vaultIcon = path =>
+  `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+
+const VAULT_ENTRY_TITLES = {
+  open: 'Opening balance',
+  add: 'Added',
+  withdraw: 'Withdrawn',
+  edit: 'Balance edited'
+};
+
+// The phone holds only a card's latest entries; the server also sends how many there are
+const vaultEntryCount = card => card.historyCount ?? (card.history || []).length;
+
+// Avatar, name and number of entries: the top of a card, here and on the history page
+function vaultCardHeading(card) {
+  const letter = [...card.name].find(ch => /[\p{L}\p{N}]/u.test(ch)) || '₹';
+  const count = vaultEntryCount(card);
   return `
-    <li>
-      <button type="button" class="vault-history-row" onclick="openVaultEntryModal('${cardId}', '', '${h._id}')">
-        <span>
-          <span class="vault-history-sum">${h.kind === 'open' ? '' : formatRupees(h.before)}
-            <b class="${isAdd ? 'plus' : 'minus'}">${isAdd ? '+' : '−'} ${formatRupees(Math.abs(h.delta))}</b>
-            ${tag ? `<small>${tag}</small>` : ''}
-          </span>
-          ${h.note ? `<span class="vault-history-note">${escapeHtml(h.note)}</span>` : ''}
+    <span class="vault-avatar" aria-hidden="true">${escapeHtml(letter.toUpperCase())}</span>
+    <span class="vault-item-label">
+      <b>${escapeHtml(card.name)}</b>
+      <small>${count} ${count === 1 ? 'transaction' : 'transactions'}</small>
+    </span>
+  `;
+}
+
+// Tapping the row corrects the entry; tapping its amount shows the balance before it
+function vaultHistoryRow(cardId, h) {
+  const isOut = h.delta < 0;
+  const isEdited = h.amended || (h.kind === 'edit' && h.note);
+  return `
+    <li class="vault-history-row" onclick="openVaultEntryModal('${cardId}', '', '${h._id}')">
+      <button type="button" class="vault-history-open" title="Edit entry">
+        <span class="vault-dot ${isOut ? 'is-out' : ''}">${vaultIcon(isOut ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : '<path d="M12 5v14M6 13l6 6 6-6"/>')}</span>
+        <span class="vault-item-label">
+          <b>${escapeHtml(h.note || VAULT_ENTRY_TITLES[h.kind])}</b>
+          <small>${vaultEntryDay(h)}, ${vaultEntryTime(h)}${isEdited ? ' · edited' : ''}</small>
         </span>
-        <span class="vault-history-when"><b>${vaultEntryDay(h)}</b><br>${vaultEntryTime(h)}</span>
       </button>
+      <span class="vault-history-value">
+        <button type="button" class="vault-delta ${isOut ? 'is-out' : ''}" aria-expanded="${state.shownVaultBefore.has(h._id)}" title="Show balance before" onclick="toggleVaultBefore(event, '${h._id}')">
+          <span class="vault-delta-before">${formatRupees(h.before)}</span>${isOut ? '−' : '+'}${formatRupees(Math.abs(h.delta))}
+        </button>
+        <small>Bal ${formatRupees(roundMoney(h.before + h.delta))}</small>
+      </span>
     </li>
   `;
 }
 
+function toggleVaultBefore(e, entryId) {
+  e.stopPropagation(); // the row behind it opens the edit sheet
+  const shown = state.shownVaultBefore;
+  if (!shown.delete(entryId)) shown.add(entryId);
+  e.currentTarget.setAttribute('aria-expanded', String(shown.has(entryId)));
+}
+window.toggleVaultBefore = toggleVaultBefore;
+
 const vaultEntryDay = h =>
-  new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  new Date(h.at).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(new Date(h.at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' })
+  });
 const vaultEntryTime = h =>
   new Date(h.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -1998,7 +2040,7 @@ function renderVaultHistory() {
   const { cardId, entries } = state.vaultHistory;
   const card = state.vaultCards.find(c => c._id === cardId);
   if (!card) return;
-  document.getElementById('vault-history-name').textContent = card.name;
+  document.getElementById('vault-history-head').innerHTML = vaultCardHeading(card);
   document.getElementById('vault-history-balance').textContent = formatRupees(card.balance);
   document.getElementById('vault-history-list').innerHTML =
     [...entries].reverse().map(h => vaultHistoryRow(cardId, h)).join('') || VAULT_HISTORY_EMPTY;
@@ -2011,7 +2053,7 @@ function renderVaultCardsList() {
   if (!state.vaultCards || state.vaultCards.length === 0) {
     container.innerHTML = `
       <div class="activity-section-card" style="text-align: center; padding: 32px 16px; color: var(--text-dim); font-size: 0.88rem;">
-        No vault cards yet. Tap <b>+ New Card</b> above to create one (e.g. Umma, Aniyan, Savings).
+        No vault cards yet. Tap the <b>+</b> button below to create one (e.g. Umma, Aniyan, Savings).
       </div>
     `;
     return;
@@ -2024,37 +2066,24 @@ function renderVaultCardsList() {
     return `
       <div class="vault-item-card ${isOpen ? 'is-open' : ''}" data-vault-card="${card._id}">
         <div class="vault-item-top">
-          <button type="button" class="vault-toggle" aria-expanded="${isOpen}" title="Show history">
-            <span class="vault-item-name">${escapeHtml(card.name)}</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="tx-action-group">
-            <button type="button" class="tx-action-btn tx-edit-btn" onclick="openEditVaultCardModal('${card._id}')" title="Edit card">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button type="button" class="tx-action-btn tx-trash-btn" onclick="confirmDeleteVaultCard('${card._id}', '${safeNameArg}')" title="Delete card">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </button>
-          </div>
+          ${vaultCardHeading(card)}
+          <button type="button" class="vault-mini-btn" onclick="openEditVaultCardModal('${card._id}')" title="Edit card">${vaultIcon('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button>
+          <button type="button" class="vault-mini-btn" onclick="confirmDeleteVaultCard('${card._id}', '${safeNameArg}')" title="Delete card">${vaultIcon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}</button>
         </div>
 
         <div class="vault-item-amount">${formatRupees(card.balance)}</div>
 
         <div class="vault-item-actions">
-          <button type="button" class="vault-act-btn add-btn" onclick="openVaultEntryModal('${card._id}', 'add')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Add</span>
-          </button>
-          <button type="button" class="vault-act-btn withdraw-btn" onclick="openVaultEntryModal('${card._id}', 'withdraw')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Withdraw</span>
-          </button>
+          <button type="button" class="vault-act-btn add-btn" onclick="openVaultEntryModal('${card._id}', 'add')">${vaultIcon('<path d="M12 5v14M5 12h14"/>')}Add</button>
+          <button type="button" class="vault-act-btn withdraw-btn" onclick="openVaultEntryModal('${card._id}', 'withdraw')">${vaultIcon('<path d="M5 12h14"/>')}Withdraw</button>
         </div>
+
+        <button type="button" class="vault-toggle" aria-expanded="${isOpen}">History ${vaultIcon('<path d="M6 9l6 6 6-6"/>')}</button>
 
         <div class="vault-history-fold">
           <div>
             <ul class="vault-history-list">${history.slice(0, 5).map(h => vaultHistoryRow(card._id, h)).join('') || VAULT_HISTORY_EMPTY}</ul>
-            ${history.length > 5 ? `<button type="button" class="vault-history-more" onclick="openVaultHistory('${card._id}')">View more</button>` : ''}
+            ${vaultEntryCount(card) > 5 ? `<button type="button" class="vault-history-more" onclick="openVaultHistory('${card._id}')">View more</button>` : ''}
           </div>
         </div>
       </div>
@@ -2173,10 +2202,10 @@ function handleVaultEntrySubmit(e) {
 window.handleVaultEntrySubmit = handleVaultEntrySubmit;
 
 // Show a corrected history (from amendVaultHistory) on the card and on the full page
-function applyVaultHistory(cardId, { history, balance }) {
+function applyVaultHistory(cardId, { history, balance }, countChange = 0) {
   if (state.vaultHistory?.cardId === cardId) state.vaultHistory.entries = history;
   changeVaultLocally(state.vaultCards.map(c =>
-    c._id === cardId ? { ...c, balance, history: history.slice(-6) } : c));
+    c._id === cardId ? { ...c, balance, history: history.slice(-6), historyCount: vaultEntryCount(c) + countChange } : c));
 }
 
 function confirmDeleteVaultEntry() {
@@ -2210,6 +2239,7 @@ function withVaultChange(card, delta, kind, opId, at, note) {
   return {
     ...card,
     balance: roundMoney(card.balance + delta),
+    historyCount: vaultEntryCount(card) + 1,
     history: [...(card.history || []), entry].slice(-6)
   };
 }

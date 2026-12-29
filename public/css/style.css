@@ -236,6 +236,15 @@ body {
   display: none;
 }
 
+/* "Saving…" is quieter, and takes the place of "Syncing" */
+.sync-status-pill.is-saving {
+  color: var(--text-muted);
+  background: none;
+  border-color: transparent;
+  padding-left: 0;
+}
+.sync-status-pill.is-saving:not(.hidden) + .sync-status-pill { display: none; }
+
 .sync-dot {
   width: 5px;
   height: 5px;
@@ -345,23 +354,6 @@ body {
   font-weight: 600;
 }
 .offline-banner.hidden { display: none; }
-
-.outbox-banner {
-  position: fixed;
-  left: 50%;
-  bottom: calc(64px + var(--safe-bottom));
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 440px;
-  z-index: 56;
-  background: #d97706;
-  color: #fff;
-  padding: 7px 16px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-align: center;
-}
-.outbox-banner.hidden { display: none; }
 
 /* Set briefly after a sheet closes, so a second tap cannot land on what was behind it */
 .tap-shield body { pointer-events: none; }
@@ -2469,11 +2461,36 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* Individual Savings Vault Cards + Inline Add/Withdraw */
-.vault-page-header {
+.vault-title-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.vault-back-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.vault-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--text-main);
+}
+.vault-title-hint {
+  flex: none;
+  font-size: 0.68rem;
+  color: var(--text-dim);
 }
 
 .vault-cards-grid {
@@ -2482,104 +2499,153 @@ input[type="search"]::-webkit-search-decoration {
   gap: 12px;
 }
 
+/* Cards and history share these colours */
 .vault-item-card {
-  background: linear-gradient(160deg, #131c17 0%, #0d1410 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  --vault-in: #6fd598;
+  --vault-in-bg: #163324;
+  --vault-out: #ff8d96;
+  --vault-out-bg: #37191d;
+  background: #141c17;
+  border: 1px solid #243029;
+  border-radius: 22px;
   padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
+:root[data-theme="light"] .vault-item-card {
+  --vault-in: #1b7f46;
+  --vault-in-bg: #e6f4ea;
+  --vault-out: #c2414b;
+  --vault-out-bg: #fcebec;
+  background: #fff;
+  border-color: var(--border-color);
+}
+.vault-item-card[data-vault-card] { cursor: pointer; }
 
 .vault-item-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.vault-item-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-main);
-  white-space: nowrap;
+.vault-avatar,
+.vault-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--vault-in-bg);
+  color: var(--vault-in);
+}
+.vault-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.vault-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.vault-dot.is-out {
+  background: var(--vault-out-bg);
+  color: var(--vault-out);
+}
+
+.vault-item-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.vault-item-label b,
+.vault-item-label small {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-item-label b {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.vault-item-label small {
+  margin-top: 1px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
+.vault-mini-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vault-mini-btn + .vault-mini-btn { margin-left: -8px; }
+
 .vault-item-amount {
-  font-size: 1.85rem;
+  margin: 14px 0;
+  font-size: 1.81rem;
   font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   color: var(--text-main);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
 }
 
 .vault-item-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 2px;
+}
+.vault-act-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px;
+  border: none;
+  border-radius: 14px;
+  font: 700 0.88rem var(--font-sans);
+  cursor: pointer;
+}
+.vault-act-btn:active { transform: scale(0.97); }
+.vault-act-btn.add-btn {
+  background: var(--vault-in-bg);
+  color: var(--vault-in);
+}
+.vault-act-btn.withdraw-btn {
+  background: var(--vault-out-bg);
+  color: var(--vault-out);
 }
 
-.vault-act-btn {
-  display: inline-flex;
+/* History unfolds downwards when the card is tapped */
+.vault-toggle {
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: -10px;
+  padding-top: 6px;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform 0.15s, background 0.15s;
-}
-
-.vault-act-btn:active {
-  transform: scale(0.97);
-}
-
-.vault-act-btn.add-btn {
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(34, 197, 94, 0.28);
-  color: var(--color-emerald-light);
-}
-
-.vault-act-btn.withdraw-btn {
-  background: rgba(244, 63, 94, 0.12);
-  border-color: rgba(244, 63, 94, 0.25);
-  color: #fb7185;
-}
-
-/* Vault card history (opens when the card is tapped) */
-.vault-item-card[data-vault-card] { cursor: pointer; }
-
-.vault-toggle {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
   background: none;
   border: none;
-  font-family: inherit;
-  text-align: left;
   color: var(--text-muted);
+  font: 600 0.81rem var(--font-sans);
   cursor: pointer;
 }
-.vault-toggle svg {
-  flex: none;
-  transition: transform 0.2s ease;
-}
+.vault-toggle svg { transition: transform 0.2s ease; }
 .vault-item-card.is-open .vault-toggle svg { transform: rotate(180deg); }
 
 .vault-history-fold {
   display: grid;
   grid-template-rows: 0fr;
-  margin-top: -10px; /* cancels the card's gap while closed */
   visibility: hidden;
   transition: grid-template-rows 0.25s ease, visibility 0.25s;
 }
@@ -2594,96 +2660,84 @@ input[type="search"]::-webkit-search-decoration {
 
 .vault-history-list {
   list-style: none;
-  margin-top: 12px;
-  border-top: 1px solid var(--border-color);
+  padding-top: 14px;
 }
-/* Three strengths: the balance stands out, then the date, then note and time */
-.vault-history-list {
-  --history-strong: #dbe5df;
-  --history-mid: #aab6af;
-  --history-soft: #84918a;
-}
-:root[data-theme="light"] .vault-history-list {
-  --history-strong: #26332c;
-  --history-mid: #4b5a52;
-  --history-soft: #6f7b75;
-}
-.vault-history-list li { border-bottom: 1px solid var(--border-color); }
-
 .vault-history-row {
-  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 11px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+  cursor: pointer;
+}
+.vault-history-list:last-child li:last-child { padding-bottom: 4px; }
+
+.vault-history-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
   background: none;
   border: none;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
-.vault-history-row:active { opacity: 0.6; }
-.vault-history-row > :first-child { min-width: 0; }
-
-.vault-history-note {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.76rem;
-  line-height: 1.4;
-  color: var(--history-soft);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* The full page has room for the whole note */
-#vault-history-list .vault-history-note {
+#vault-history-list .vault-item-label b {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.vault-history-list li:last-child { border-bottom: 0; }
-.vault-history-list .vault-history-empty {
-  padding: 10px 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-}
 
-.vault-history-sum {
-  color: var(--history-strong);
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.vault-history-sum b {
-  font-size: 1.08rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.vault-history-sum small {
-  color: var(--history-soft);
-  font-weight: 400;
-}
-.vault-history-sum .plus { color: var(--color-emerald); }
-.vault-history-sum .minus { color: var(--color-rose); }
-
-.vault-history-when {
+.vault-history-value {
   flex: none;
   text-align: right;
-  font-size: 0.76rem;
-  line-height: 1.4;
-  color: var(--history-soft);
+  font-variant-numeric: tabular-nums;
 }
-.vault-history-when b {
-  color: var(--history-mid);
+.vault-history-value small {
+  display: block;
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+/* Tapping the amount shows the balance it was added to or taken from */
+.vault-delta {
+  margin: -8px 0;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  font: 700 0.88rem var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--vault-in);
+  cursor: pointer;
+}
+.vault-delta.is-out { color: var(--vault-out); }
+.vault-delta-before {
+  display: none;
+  margin-right: 5px;
   font-weight: 600;
+  color: var(--text-main);
+}
+.vault-delta[aria-expanded="true"] .vault-delta-before {
+  display: inline;
+  animation: fadeIn 0.22s ease-out;
+}
+
+.vault-history-empty {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.82rem;
 }
 
 .vault-history-more {
   width: 100%;
   min-height: 44px;
+  margin-bottom: -8px;
   background: none;
   border: none;
   border-top: 1px solid var(--border-color);
-  color: var(--color-emerald);
+  color: var(--vault-in);
   font: 700 0.88rem var(--font-sans);
   cursor: pointer;
 }
@@ -2718,31 +2772,126 @@ input[type="search"]::-webkit-search-decoration {
 .vault-entry-delete.hidden { display: none; }
 
 /* ================= REDESIGN: HOME, SWIPE ROWS, BUDGETS, DONUT ================= */
-.hero-seg-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--bg-card-sub);
-  border-radius: 999px;
-  padding: 4px;
-  margin-bottom: 16px;
+/* Home: balance card, then its figures as separate tiles */
+.balance-card {
+  margin-top: 8px;
+  padding: 20px 20px 22px;
+  background: linear-gradient(135deg, #0d2517, #1f7a46);
+  border-radius: 26px;
+  box-shadow: 0 14px 30px -16px #1f7a46;
+  color: #fff;
 }
-
-.hero-seg-btn {
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: 600 0.86rem var(--font-sans);
-  padding: 8px;
+.balance-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.balance-card-label {
+  min-width: 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.balance-switch {
+  flex: none;
+  display: flex;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
+}
+.balance-switch button {
+  min-height: 32px;
+  padding: 0 13px;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  font: 700 0.78rem var(--font-sans);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-
-.hero-seg-btn.active {
-  background: var(--color-emerald);
-  color: #06210c;
-  font-weight: 700;
+.balance-switch button.active {
+  background: #fff;
+  color: #14532d;
 }
+.balance-card-amount {
+  margin: 16px 0 14px;
+  font: 800 2.75rem/1.1 var(--font-sans);
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.balance-card-amount.is-long { font-size: 2.05rem; }
+.balance-card-amount.text-danger { color: #ffb8be; }
+.balance-card-note {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.balance-card-note.hidden { display: none; }
+.balance-card-track {
+  height: 6px;
+  margin: 12px 0 9px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.balance-card-fill {
+  height: 100%;
+  background: #8ff0b4;
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-tiles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.home-tile {
+  position: relative;
+  padding: 13px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  text-align: left;
+}
+button.home-tile { cursor: pointer; }
+button.home-tile:active { transform: scale(0.97); }
+.home-tile.hidden { display: none; }
+.home-tile small {
+  display: block;
+  margin-top: 9px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.home-tile .home-tile-days {
+  position: absolute;
+  top: 20px;
+  right: 11px;
+  margin: 0;
+}
+.home-tile b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+.home-tile b.is-long { font-size: 0.7rem; line-height: 1.75; letter-spacing: -0.5px; }
+.home-tile-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.home-tile-icon.is-in { background: var(--color-emerald-bg); color: var(--color-emerald); }
+.home-tile-icon.is-out { background: var(--color-rose-bg); color: var(--color-rose); }
+.home-tile-icon.is-day { background: rgba(91, 124, 240, 0.14); color: #5b7cf0; }
 
 .hero-carryover-note {
   font-size: 0.8rem;
@@ -3332,8 +3481,7 @@ input[type="search"]::-webkit-search-decoration {
   border-bottom: 1px solid var(--border-color);
 }
 
-:root[data-theme="light"] .focused-hero-card,
-:root[data-theme="light"] .vault-item-card {
+:root[data-theme="light"] .focused-hero-card {
   background: var(--bg-card);
   border-color: var(--border-color);
   box-shadow: 0 4px 18px rgba(16, 21, 19, 0.05);
@@ -3417,8 +3565,7 @@ input[type="search"]::-webkit-search-decoration {
 :root[data-theme="light"] .stat-amount,
 :root[data-theme="light"] .activity-item-title,
 :root[data-theme="light"] .activity-item-amount.expense,
-:root[data-theme="light"] .cat-row-amount,
-:root[data-theme="light"] .vault-item-amount {
+:root[data-theme="light"] .cat-row-amount {
   color: var(--text-main);
 }
 
@@ -3444,8 +3591,7 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-emerald);
 }
 
-:root[data-theme="light"] .fab-btn-corner,
-:root[data-theme="light"] .hero-seg-btn.active {
+:root[data-theme="light"] .fab-btn-corner {
   color: #ffffff;
 }
 
