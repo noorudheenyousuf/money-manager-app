@@ -2,52 +2,29 @@
 // CashFlow - Core Application Controller (3-Tab Architecture)
 // ========================================================
 
+// Built-in categories; `icon` is an id from icons.js
 const CATEGORIES = {
   income: [
-    { name: 'Salary', icon: '💼' },
-    { name: 'Freelance', icon: '💻' },
-    { name: 'Business', icon: '🏢' },
-    { name: 'Investment', icon: '📈' },
-    { name: 'Rental', icon: '🏠' },
-    { name: 'Hadya', icon: '✨' },
-    { name: 'Others', icon: '➕' }
+    { name: 'Salary', icon: 'salary' },
+    { name: 'Freelance', icon: 'freelance' },
+    { name: 'Business', icon: 'business' },
+    { name: 'Investment', icon: 'investment' },
+    { name: 'Rental', icon: 'rental' },
+    { name: 'Hadya', icon: 'charity' },
+    { name: 'Others', icon: 'money' }
   ],
   expense: [
-    { name: 'Transport', icon: '🛺' },
-    { name: 'Food', icon: '🍔' },
-    { name: 'Groceries', icon: '🛒' },
-    { name: 'Rent', icon: '🏠' },
-    { name: 'Bill', icon: '💡' },
-    { name: 'Shopping', icon: '🛍️' },
-    { name: 'Health', icon: '💊' },
-    { name: 'Trip', icon: '✈️' },
-    { name: 'Others', icon: '📦' }
+    { name: 'Transport', icon: 'transport' },
+    { name: 'Food', icon: 'food' },
+    { name: 'Groceries', icon: 'groceries' },
+    { name: 'Rent', icon: 'home' },
+    { name: 'Bill', icon: 'bill' },
+    { name: 'Shopping', icon: 'shopping' },
+    { name: 'Health', icon: 'health' },
+    { name: 'Trip', icon: 'trip' },
+    { name: 'Others', icon: 'general' }
   ]
 };
-
-const CATEGORY_PHOTO_PRESETS = [
-  { id: 'general', label: 'General', src: '/images/categories/general.svg' },
-  { id: 'fuel', label: 'Fuel', src: '/images/categories/fuel.svg' },
-  { id: 'coffee', label: 'Coffee', src: '/images/categories/coffee.svg' },
-  { id: 'gym', label: 'Fitness', src: '/images/categories/gym.svg' },
-  { id: 'movies', label: 'Movies', src: '/images/categories/movies.svg' },
-  { id: 'education', label: 'Study', src: '/images/categories/education.svg' },
-  { id: 'fashion', label: 'Clothes', src: '/images/categories/fashion.svg' },
-  { id: 'salon', label: 'Salon', src: '/images/categories/salon.svg' },
-  { id: 'gadgets', label: 'Gadgets', src: '/images/categories/gadgets.svg' },
-  { id: 'wifi', label: 'Mobile/WiFi', src: '/images/categories/wifi.svg' },
-  { id: 'pets', label: 'Pets', src: '/images/categories/pets.svg' },
-  { id: 'gift', label: 'Gifts', src: '/images/categories/gift.svg' },
-  { id: 'snacks', label: 'Snacks', src: '/images/categories/snacks.svg' },
-  { id: 'home', label: 'Home', src: '/images/categories/home.svg' },
-  { id: 'vehicle', label: 'Service', src: '/images/categories/vehicle.svg' },
-  { id: 'sports', label: 'Sports', src: '/images/categories/sports.svg' },
-  { id: 'kids', label: 'Kids', src: '/images/categories/kids.svg' },
-  { id: 'laundry', label: 'Laundry', src: '/images/categories/laundry.svg' },
-  { id: 'ott', label: 'OTT/Subs', src: '/images/categories/ott.svg' },
-  { id: 'savings', label: 'Savings', src: '/images/categories/savings.svg' },
-  { id: 'clinic', label: 'Clinic', src: '/images/categories/clinic.svg' }
-];
 
 // Global App State
 const state = {
@@ -106,7 +83,6 @@ const getMonthName = () => getMonthYearFormatted(state.currentMonth, { month: 'l
 function getCategories(type = 'expense') {
   const defaults = (CATEGORIES[type] || CATEGORIES.expense).map(c => ({
     ...c,
-    iconType: 'emoji',
     isCustom: false
   }));
   const seen = new Set(defaults.map(c => c.name.toLowerCase()));
@@ -116,7 +92,6 @@ function getCategories(type = 'expense') {
       _id: c._id,
       name: c.name,
       icon: c.icon,
-      iconType: c.iconType || (String(c.icon || '').startsWith('/') ? 'image' : 'emoji'),
       isCustom: true
     }));
   return [...defaults, ...customs];
@@ -133,26 +108,12 @@ function getCategoryBudget(categoryName) {
 }
 
 function getCategoryIcon(type, categoryName) {
-  const list = getCategories(type);
   const lower = (categoryName || '').toLowerCase();
-  const match = list.find(c => c.name.toLowerCase() === lower);
-  if (match) {
-    if (match.iconType === 'image' || String(match.icon || '').startsWith('/images/')) {
-      return `<img src="${escapeHtml(match.icon)}" alt="${escapeHtml(match.name)}" class="category-photo-img" loading="lazy">`;
-    }
-    return match.icon;
-  }
-  if (lower.includes('transport')) return '🛺';
-  if (lower.includes('food')) return '🍔';
-  if (lower.includes('grocer')) return '🛒';
-  if (lower.includes('rent') || lower.includes('housing')) return '🏠';
-  if (lower.includes('bill') || lower.includes('utilit')) return '💡';
-  if (lower.includes('shop')) return '🛍️';
-  if (lower.includes('health') || lower.includes('medical')) return '💊';
-  if (lower.includes('trip') || lower.includes('travel') || lower.includes('fun') || lower.includes('entertainment')) return '✈️';
-  if (lower.includes('salary')) return '💼';
-  if (lower.includes('hadya') || lower.includes('gift')) return '✨';
-  return type === 'income' ? '💰' : '📦';
+  const match = getCategories(type).find(c => c.name.toLowerCase() === lower);
+  // Categories made before the line icons hold a picture path: /images/categories/fuel.svg
+  const id = String(match?.icon || '').replace(/^.*\/|\.svg$/g, '');
+  if (CATEGORY_ICONS[id]) return categoryIconSvg(id);
+  return categoryIconSvg(guessIconId(categoryName) || (type === 'income' ? 'money' : 'general'));
 }
 
 function normalizeLegacyCategory(type, categoryName) {
@@ -185,7 +146,10 @@ function showToast(message, type = 'success') {
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
   const icon = document.createElement('span');
-  icon.textContent = type === 'success' ? '✅' : 'ℹ️';
+  icon.className = 'toast-icon';
+  icon.innerHTML = type === 'success'
+    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>'
+    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
   const text = document.createElement('span');
   text.textContent = message;
   toast.append(icon, text);
@@ -583,8 +547,10 @@ function renderBalanceView() {
     banner.classList.toggle('hidden', sum.totalIncome !== 0);
   }
 
-  document.getElementById('recent-activity-list').innerHTML =
-    state.transactions.slice(0, 4).map(t => entryRow(t, true)).join('') ||
+  const recent = state.transactions.slice(0, 5);
+  const recentList = document.getElementById('recent-activity-list');
+  recentList.parentElement.style.setProperty('--rows', Math.max(1, recent.length)); // limits how tall the card may grow
+  recentList.innerHTML = recent.map(t => entryRow(t, true)).join('') ||
     '<p class="entries-empty">No entries this month. Tap + to add one.</p>';
 }
 
@@ -1096,7 +1062,7 @@ function removeBudgetLocally(category) {
 window.handleRemoveBudget = handleRemoveBudget;
 
 // ========================================================
-// CREATE NEW CATEGORY MODAL (WITH VARIETY PHOTO PICKER)
+// CREATE NEW CATEGORY MODAL (the icon follows the name)
 // ========================================================
 
 function openCategoryModal(type = 'expense', fromTxModal = false) {
@@ -1105,13 +1071,16 @@ function openCategoryModal(type = 'expense', fromTxModal = false) {
 
   document.getElementById('cat-form-name').value = '';
   document.getElementById('cat-form-budget').value = '';
-  const defaultPhoto = CATEGORY_PHOTO_PRESETS[0].src;
-  document.getElementById('cat-form-photo').value = defaultPhoto;
+  state.categoryIconPicked = false;
 
   setCategoryModalType(type);
-  renderCategoryPhotoGrid(defaultPhoto);
+  document.getElementById('category-icon-grid').innerHTML = Object.entries(CATEGORY_ICONS).map(([id, icon]) => `
+    <button type="button" class="icon-pick-btn" data-icon="${id}" onclick="pickCategoryIcon('${id}')" aria-label="${icon.label}" title="${icon.label}">${categoryIconSvg(id)}</button>
+  `).join('');
+  suggestCategoryIcon();
 
   document.getElementById('category-modal').classList.remove('hidden');
+  document.getElementById('category-icon-grid').scrollTop = 0;
   setTimeout(() => document.getElementById('cat-form-name').focus(), 120);
 }
 window.openCategoryModal = openCategoryModal;
@@ -1138,36 +1107,39 @@ function setCategoryModalType(type) {
     btnInc.classList.remove('active');
     if (budgetGroup) budgetGroup.style.display = 'block';
   }
+  suggestCategoryIcon();
 }
 window.setCategoryModalType = setCategoryModalType;
 
-function renderCategoryPhotoGrid(selectedSrc) {
-  const grid = document.getElementById('category-photo-grid');
-  if (!grid) return;
-
-  grid.innerHTML = CATEGORY_PHOTO_PRESETS.map(p => `
-    <button type="button" class="photo-pick-btn ${p.src === selectedSrc ? 'selected' : ''}"
-            data-src="${p.src}"
-            onclick="selectCategoryPhoto('${p.src}')">
-      <img src="${p.src}" alt="${escapeHtml(p.label)}" loading="lazy">
-      <span class="photo-pick-label">${escapeHtml(p.label)}</span>
-    </button>
-  `).join('');
+// While the name is typed the icon follows it, until an icon is tapped by hand
+function suggestCategoryIcon() {
+  if (state.categoryIconPicked) return;
+  const guess = guessIconId(document.getElementById('cat-form-name').value);
+  showCategoryIcon(guess || (state.categoryModalType === 'income' ? 'money' : 'general'));
 }
+window.suggestCategoryIcon = suggestCategoryIcon;
 
-function selectCategoryPhoto(src) {
-  const input = document.getElementById('cat-form-photo');
-  if (input) input.value = src;
-  document.querySelectorAll('#category-photo-grid .photo-pick-btn').forEach(btn => {
-    btn.classList.toggle('selected', btn.dataset.src === src);
+function pickCategoryIcon(id) {
+  state.categoryIconPicked = true;
+  showCategoryIcon(id);
+}
+window.pickCategoryIcon = pickCategoryIcon;
+
+function showCategoryIcon(id) {
+  document.getElementById('cat-form-icon').value = id;
+  document.getElementById('cat-form-icon-preview').innerHTML = categoryIconSvg(id);
+  const grid = document.getElementById('category-icon-grid');
+  grid.querySelectorAll('.icon-pick-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.icon === id);
   });
+  const picked = grid.querySelector('.selected');
+  if (picked && !state.categoryIconPicked) grid.scrollTop = picked.offsetTop - grid.offsetTop - 60;
 }
-window.selectCategoryPhoto = selectCategoryPhoto;
 
 function handleCategorySubmit(e) {
   e.preventDefault();
   const name = document.getElementById('cat-form-name').value.trim();
-  const icon = document.getElementById('cat-form-photo').value;
+  const icon = document.getElementById('cat-form-icon').value;
   const budgetVal = document.getElementById('cat-form-budget').value;
   const type = state.categoryModalType;
   if (!isModalOpen('category-modal')) return;
@@ -1188,8 +1160,7 @@ function handleCategorySubmit(e) {
     _id: newId(),
     name,
     type,
-    icon,
-    iconType: 'image'
+    icon
   };
   if (type === 'expense' && budgetVal && parseFloat(budgetVal) > 0) {
     payload.budget = parseFloat(budgetVal);
@@ -1524,10 +1495,10 @@ function handleTxSubmit(e) {
     const spentNow = getExpenseSpentForCategory(category);
     const pctNow = Math.round((spentNow / catBudget) * 100);
     if (spentNow > catBudget) {
-      message = `Saved. ⚠️ ${category} budget exceeded by ${formatRupees(spentNow - catBudget)}!`;
+      message = `Saved. ${category} budget exceeded by ${formatRupees(spentNow - catBudget)}!`;
       tone = 'danger';
     } else if (pctNow >= 80) {
-      message = `Saved. ⚡ ${category} budget is at ${pctNow}% (${formatRupees(catBudget - spentNow)} left)`;
+      message = `Saved. ${category} budget is at ${pctNow}% (${formatRupees(catBudget - spentNow)} left)`;
       tone = 'info';
     }
   }
@@ -2128,17 +2099,13 @@ async function refreshDebtsData() {
 // ========================================================
 
 function renderDebtsPanel() {
-  const receiveEl = document.getElementById('debts-receive-val');
-  const payEl = document.getElementById('debts-pay-val');
-  const pendingCountEl = document.getElementById('debts-pending-count');
   const listEl = document.getElementById('debts-entries-list');
-  if (!listEl) return;
-
-  if (receiveEl) receiveEl.textContent = formatRupees(state.debtTotalToReceive);
-  if (payEl) payEl.textContent = formatRupees(state.debtTotalToPay);
-
-  const pendingCount = (state.debtEntries || []).filter(d => d.status === 'pending').length;
-  if (pendingCountEl) pendingCountEl.textContent = `${pendingCount} pending`;
+  const net = roundMoney(state.debtTotalToReceive - state.debtTotalToPay);
+  document.getElementById('debts-net-label').textContent =
+    net > 0 ? 'You will get overall' : (net < 0 ? 'You have to pay overall' : 'Nothing left overall');
+  setAmountText(document.getElementById('debts-net-val'), Math.abs(net), 11);
+  document.getElementById('debts-receive-val').textContent = formatRupees(state.debtTotalToReceive);
+  document.getElementById('debts-pay-val').textContent = formatRupees(state.debtTotalToPay);
 
   // Update filter chip active state
   document.querySelectorAll('#debts-filter-chips .chip-pill').forEach(btn => {
@@ -2157,47 +2124,27 @@ function renderDebtsPanel() {
     return d.status === 'pending' && (state.debtFilter === 'pending' || d.type === state.debtFilter);
   });
 
-  if (filtered.length === 0) {
-    listEl.innerHTML = `
-      <div style="text-align: center; padding: 26px 12px; color: var(--text-dim); font-size: 0.85rem;">
-        No lend or borrow records found here.
-      </div>
-    `;
-    return;
-  }
-
   listEl.innerHTML = filtered.map(d => {
     const isLent = d.type === 'lent';
     const isSettled = d.status === 'settled';
-    const badgeClass = isSettled ? 'settled' : d.type;
-    const badgeText = isSettled ? 'Settled' : (isLent ? 'To Receive' : 'To Pay');
-    const subText = [formatDateDisplay(d.date), d.notes].filter(Boolean).join(' · ');
-    const arrow = isLent
-      ? '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'
-      : '<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>';
+    const status = isSettled ? (isLent ? 'Received' : 'Paid') : (isLent ? 'To receive' : 'To pay');
+    const subText = [status, formatDateDisplay(d.date), d.notes].filter(Boolean).join(' · ');
 
     return `
       <div class="swipe-wrap">
         <button type="button" class="swipe-del-btn" data-swipe-del="${d._id}">Delete</button>
-        <div class="swipe-row-inner debt-row ${d.type} ${isSettled ? 'is-settled' : ''}" data-swipe-id="${d._id}">
-          <div class="debt-row-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">${arrow}</svg>
-          </div>
-          <div class="debt-row-info">
-            <span class="debt-row-name">${escapeHtml(d.personName)}</span>
-            <div class="debt-row-meta">
-              <span class="debt-status-badge ${badgeClass}">${badgeText}</span>
-              <span class="debt-row-sub">${escapeHtml(subText)}</span>
-            </div>
-          </div>
-          <span class="debt-row-amount">${formatRupees(d.amount)}</span>
-          <button type="button" class="debt-settle-btn" data-debt-settle="${d._id}" data-next-status="${isSettled ? 'pending' : 'settled'}" aria-label="${isSettled ? 'Mark as pending' : 'Mark as settled'}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-          </button>
+        <div class="swipe-row-inner debt-row ${isSettled ? 'is-settled' : ''}" data-swipe-id="${d._id}">
+          <span class="vault-dot ${isLent ? '' : 'is-out'}">${vaultIcon(isLent ? '<path d="M7 17L17 7M8 7h9v9"/>' : '<path d="M17 7L7 17M16 17H7V8"/>')}</span>
+          <span class="vault-item-label">
+            <b>${escapeHtml(d.personName)}</b>
+            <small>${escapeHtml(subText)}</small>
+          </span>
+          <span class="entry-amount ${isLent ? '' : 'is-out'}">${formatRupees(d.amount)}</span>
+          <button type="button" class="debt-settle-btn" data-debt-settle="${d._id}" data-next-status="${isSettled ? 'pending' : 'settled'}" aria-label="${isSettled ? 'Mark as pending' : 'Mark as settled'}">${vaultIcon('<path d="M5 12l5 5L20 7"/>')}</button>
         </div>
       </div>
     `;
-  }).join('');
+  }).join('') || '<p class="entries-empty">No lend or borrow records found here.</p>';
 }
 
 function setDebtFilter(filter) {

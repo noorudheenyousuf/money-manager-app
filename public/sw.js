@@ -1,9 +1,10 @@
-const CACHE_NAME = 'cashflow-v3.5.0';
+const CACHE_NAME = 'cashflow-v3.7.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/css/style.css',
   '/js/app.js',
+  '/js/icons.js',
   '/js/outbox.js',
   '/js/vault-history.js',
   '/js/pwa.js',

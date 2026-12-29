@@ -101,7 +101,8 @@
 
   <!-- Offline Status Banner -->
   <div id="offline-banner" class="offline-banner hidden">
-    <span>⚠️ Offline mode active. Transactions are saved locally and will sync when reconnected.</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>
+    <span>Offline mode active. Transactions are saved locally and will sync when reconnected.</span>
   </div>
 
   <!-- Text and amount boxes are type="search" on purpose: Chrome on Android puts a
@@ -376,47 +377,20 @@
       <!-- ================= SEPARATE PAGE: LEND & BORROW ================= -->
       <section id="view-debts" class="app-view">
 
-        <div class="ledgers-top-bar">
-          <button type="button" class="ledgers-back-btn" onclick="switchTab('balance')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Home</span>
+        <div class="vault-title-bar">
+          <button type="button" class="vault-back-btn" onclick="switchTab('balance')" aria-label="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="ledgers-isolated-pill">Not in main balance</span>
+          <h2 class="vault-title">Lend &amp; Borrow</h2>
+          <span class="vault-title-hint">Not in main balance</span>
         </div>
 
-        <div class="focused-hero-card mt-2">
-          <div class="hero-card-header-row">
-            <span class="hero-card-tag">LEND &amp; BORROW</span>
-            <span id="debts-pending-count" class="entries-badge">0 pending</span>
-          </div>
-
-          <div class="hero-dual-grid mt-2">
-            <div class="hero-stat-card income-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <span>TO RECEIVE</span>
-              </div>
-              <div id="debts-receive-val" class="stat-amount">₹0</div>
-            </div>
-
-            <div class="hero-stat-card expense-stat">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                <span>TO PAY</span>
-              </div>
-              <div id="debts-pay-val" class="stat-amount">₹0</div>
-            </div>
-          </div>
-
-          <div class="hero-btn-stack mt-3">
-            <button type="button" class="btn btn-hero-income" onclick="openDebtModal('lent')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              <span>Lend</span>
-            </button>
-            <button type="button" class="btn btn-hero-expense" onclick="openDebtModal('borrowed')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-              <span>Borrow</span>
-            </button>
+        <div class="balance-card">
+          <span id="debts-net-label" class="balance-card-label">You will get overall</span>
+          <h1 id="debts-net-val" class="balance-card-amount">₹0</h1>
+          <div class="entries-totals">
+            <div><span class="balance-card-note">To receive</span><b id="debts-receive-val">₹0</b></div>
+            <div><span class="balance-card-note">To pay</span><b id="debts-pay-val">₹0</b></div>
           </div>
         </div>
 
@@ -429,13 +403,8 @@
         </div>
 
         <!-- Debt Entries List -->
-        <div class="activity-section-card mt-2">
-          <div class="activity-header">
-            <h3 class="section-title">Records</h3>
-          </div>
-          <div id="debts-entries-list" class="swipe-list-group">
-            <!-- Populated via JS -->
-          </div>
+        <div id="debts-entries-list" class="entries-list entries-card">
+          <!-- Populated via JS -->
         </div>
 
       </section>
@@ -578,10 +547,10 @@
         <div class="form-group">
           <label class="form-label">PAYMENT METHOD</label>
           <div class="payment-mode-chips">
-            <label class="mode-chip"><input type="radio" name="paymentMode" value="UPI" checked><span>⚡ UPI</span></label>
-            <label class="mode-chip"><input type="radio" name="paymentMode" value="Cash"><span>💵 Cash</span></label>
-            <label class="mode-chip"><input type="radio" name="paymentMode" value="Card"><span>💳 Card</span></label>
-            <label class="mode-chip"><input type="radio" name="paymentMode" value="Bank Transfer"><span>🏛️ Bank</span></label>
+            <label class="mode-chip"><input type="radio" name="paymentMode" value="UPI" checked><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>UPI</span></label>
+            <label class="mode-chip"><input type="radio" name="paymentMode" value="Cash"><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>Cash</span></label>
+            <label class="mode-chip"><input type="radio" name="paymentMode" value="Card"><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Card</span></label>
+            <label class="mode-chip"><input type="radio" name="paymentMode" value="Bank Transfer"><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>Bank</span></label>
           </div>
         </div>
 
@@ -635,7 +604,7 @@
     <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
         <div class="budget-modal-title-wrap">
-          <div id="budget-modal-icon" class="activity-icon-bubble">🍔</div>
+          <div id="budget-modal-icon" class="activity-icon-bubble"></div>
           <div>
             <h3 id="budget-modal-title" class="modal-title">Set Budget</h3>
             <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Applies every month · Editable anytime</p>
@@ -673,13 +642,13 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title">New Category</h3>
-          <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Pick a category photo & name</p>
+          <p class="modal-subtitle" style="font-size: 0.76rem; color: var(--text-dim); margin-top: 2px;">Type a name and an icon is chosen for you</p>
         </div>
         <button type="button" class="modal-close-btn" onclick="closeCategoryModal()" aria-label="Close">✕</button>
       </div>
 
       <form id="category-form" autocomplete="off" onsubmit="handleCategorySubmit(event)">
-        <input type="hidden" id="cat-form-photo" value="/images/categories/general.svg">
+        <input type="hidden" id="cat-form-icon">
 
         <!-- Type Switcher -->
         <div class="modal-type-switcher">
@@ -694,15 +663,16 @@
         <!-- Category Name -->
         <div class="form-group">
           <label class="form-label" for="cat-form-name">CATEGORY NAME</label>
-          <input type="search" enterkeyhint="next" autocomplete="off" id="cat-form-name" placeholder="e.g. Petrol, Coffee, Gym..." maxlength="30" required class="form-input">
+          <div class="cat-name-row">
+            <span id="cat-form-icon-preview" class="cat-name-icon"></span>
+            <input type="search" enterkeyhint="next" autocomplete="off" id="cat-form-name" placeholder="e.g. Petrol, ചായ, Gym..." maxlength="30" required class="form-input" oninput="suggestCategoryIcon()">
+          </div>
         </div>
 
-        <!-- Variety Category Photo Picker Grid -->
+        <!-- Icon grid: tapping one overrides the suggestion -->
         <div class="form-group">
-          <label class="form-label">CHOOSE CATEGORY PHOTO</label>
-          <div id="category-photo-grid" class="category-photo-grid">
-            <!-- Populated via JS with 20 variety category photos -->
-          </div>
+          <label class="form-label">OR CHOOSE AN ICON</label>
+          <div id="category-icon-grid" class="category-icon-grid"></div>
         </div>
 
         <!-- Optional Monthly Budget (for Expense categories) -->
@@ -921,6 +891,7 @@
   <div id="toast-container" class="toast-container" role="status"></div>
 
   <!-- Scripts -->
+  <script src="/js/icons.js"></script>
   <script src="/js/outbox.js"></script>
   <script src="/js/vault-history.js"></script>
   <script src="/js/pwa.js"></script>

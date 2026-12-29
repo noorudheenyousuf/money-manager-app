@@ -21,7 +21,7 @@ const CategorySchema = new mongoose.Schema({
   },
   icon: {
     type: String,
-    required: [true, 'Category photo or icon is required'],
+    required: [true, 'Category icon is required'],
     trim: true
   },
   iconType: {
