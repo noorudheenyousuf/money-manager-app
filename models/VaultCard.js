@@ -22,6 +22,7 @@ const VaultCardSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'Balance cannot be negative']
   },
+  position: Number, // set once the cards are arranged by hand; 0 is the top
   history: [VaultHistorySchema] // oldest first
 }, {
   timestamps: true

@@ -851,7 +851,7 @@ async function sendVaultEntryResult(res, cardId, status) {
 // Cards come with their latest 6 changes: 5 to show, and a 6th that means "there is more"
 const recentVaultCards = cardId => VaultCard.aggregate([
   { $match: cardId ? { _id: new mongoose.Types.ObjectId(cardId) } : {} },
-  { $sort: { createdAt: -1 } },
+  { $sort: { position: 1, createdAt: -1 } }, // cards never arranged (new ones) come first
   { $set: { history: { $ifNull: ['$history', []] } } },
   { $set: { historyCount: { $size: '$history' }, history: { $slice: ['$history', -6] } } }
 ]);
@@ -960,6 +960,25 @@ app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
   } catch (error) {
     console.error('Error adjusting vault card:', error);
     res.status(500).json({ success: false, message: 'Failed to update card balance', error: error.message });
+  }
+});
+
+// The ids of all cards, top one first
+app.put('/api/vault/cards/order', async (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || !ids.every(id => clientId(id)._id)) {
+      return res.status(400).json({ success: false, message: 'Card order is not valid' });
+    }
+    if (ids.length > 0) {
+      await VaultCard.bulkWrite(ids.map((id, position) => ({
+        updateOne: { filter: { _id: id }, update: { $set: { position } } }
+      })));
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error ordering vault cards:', error);
+    res.status(500).json({ success: false, message: 'Failed to save the card order', error: error.message });
   }
 });
 
