@@ -2653,6 +2653,15 @@ function initSwipeLists() {
     });
   });
 
+  // Amount boxes take digits and one decimal point only ("1,000" becomes 1000).
+  // Capture phase, so the box is clean before its own handler reads it.
+  document.addEventListener('input', (ev) => {
+    const box = ev.target;
+    if (box.inputMode !== 'decimal') return;
+    const clean = box.value.replace(/[^\d.]/g, '').replace(/^(\d*\.\d*).*$/, '$1');
+    if (clean !== box.value) box.value = clean;
+  }, true);
+
   // Tap a vault card (but not its buttons or form) to unfold its history
   document.getElementById('vault-cards-list').addEventListener('click', (ev) => {
     const card = ev.target.closest('[data-vault-card]');

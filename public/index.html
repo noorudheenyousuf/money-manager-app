@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <title>CashFlow - Money Manager & Balance Tracker</title>
   
   <!-- PWA Meta Tags -->
@@ -107,6 +107,8 @@
   <!-- Shown only when saving to the server takes long -->
   <div id="outbox-banner" class="outbox-banner hidden" role="status"></div>
 
+  <!-- Text and amount boxes are type="search" on purpose: Chrome on Android puts a
+       password / card / address bar over the keyboard for other types -->
   <!-- Main Mobile App Wrapper -->
   <div class="app-container">
 
@@ -320,7 +322,7 @@
           <!-- Search Input Inside Big Window -->
           <div class="spending-search-wrap mt-3">
             <svg class="spending-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="tx-search-input" placeholder="Search a note, category or amount" class="spending-search-input">
+            <input type="search" enterkeyhint="search" autocomplete="off" id="tx-search-input" placeholder="Search a note, category or amount" class="spending-search-input">
             <button id="tx-search-clear" class="search-clear-btn hidden" onclick="clearSearch()">✕</button>
           </div>
 
@@ -625,7 +627,7 @@
         <button type="button" class="modal-close-btn" onclick="closeTxModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="tx-form" onsubmit="handleTxSubmit(event)">
+      <form id="tx-form" autocomplete="off" onsubmit="handleTxSubmit(event)">
         <input type="hidden" id="form-tx-id" value="">
         <input type="hidden" id="form-category" value="Transport" required>
 
@@ -644,7 +646,7 @@
           <label class="form-label" for="form-amount">AMOUNT</label>
           <div class="amount-input-wrap" onclick="document.getElementById('form-amount').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="form-amount" step="any" min="1" placeholder="0" required class="amount-input" autofocus>
+            <input type="search" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="12" id="form-amount" placeholder="0" required class="amount-input" autofocus>
           </div>
         </div>
 
@@ -683,7 +685,7 @@
         <!-- Note / Description -->
         <div class="form-group">
           <label class="form-label" for="form-notes">NOTE (OPTIONAL)</label>
-          <input type="text" id="form-notes" placeholder="e.g. Auto fare, Lunch..." maxlength="150" class="form-input">
+          <input type="search" enterkeyhint="done" autocomplete="off" id="form-notes" placeholder="e.g. Auto fare, Lunch..." maxlength="150" class="form-input">
         </div>
 
         <!-- Equal 50/50 Action Buttons -->
@@ -737,14 +739,14 @@
         <button type="button" class="modal-close-btn" onclick="closeBudgetModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="budget-form" onsubmit="handleBudgetSubmit(event)">
+      <form id="budget-form" autocomplete="off" onsubmit="handleBudgetSubmit(event)">
         <input type="hidden" id="budget-form-category" value="">
 
         <div class="form-group amount-group">
           <label class="form-label" for="budget-form-amount">MONTHLY BUDGET LIMIT</label>
           <div class="amount-input-wrap" onclick="document.getElementById('budget-form-amount').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="budget-form-amount" step="any" min="0" placeholder="0" required class="amount-input">
+            <input type="search" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="12" id="budget-form-amount" placeholder="0" required class="amount-input">
           </div>
           <p id="budget-modal-spent-hint" class="budget-spent-hint mt-2">Spent this month: ₹0</p>
         </div>
@@ -768,7 +770,7 @@
         <button type="button" class="modal-close-btn" onclick="closeCategoryModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="category-form" onsubmit="handleCategorySubmit(event)">
+      <form id="category-form" autocomplete="off" onsubmit="handleCategorySubmit(event)">
         <input type="hidden" id="cat-form-photo" value="/images/categories/general.svg">
 
         <!-- Type Switcher -->
@@ -784,7 +786,7 @@
         <!-- Category Name -->
         <div class="form-group">
           <label class="form-label" for="cat-form-name">CATEGORY NAME</label>
-          <input type="text" id="cat-form-name" placeholder="e.g. Petrol, Coffee, Gym..." maxlength="30" required class="form-input">
+          <input type="search" enterkeyhint="next" autocomplete="off" id="cat-form-name" placeholder="e.g. Petrol, Coffee, Gym..." maxlength="30" required class="form-input">
         </div>
 
         <!-- Variety Category Photo Picker Grid -->
@@ -800,7 +802,7 @@
           <label class="form-label" for="cat-form-budget">MONTHLY BUDGET (OPTIONAL)</label>
           <div class="cat-budget-input-wrap">
             <span class="cat-budget-rupee">₹</span>
-            <input type="number" id="cat-form-budget" step="any" min="0" placeholder="e.g. 2000 (leave empty for no limit)" class="cat-budget-input">
+            <input type="search" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="12" id="cat-form-budget" placeholder="e.g. 2000 (leave empty for no limit)" class="cat-budget-input">
           </div>
         </div>
 
@@ -820,19 +822,19 @@
         <button type="button" class="modal-close-btn" onclick="closeVaultCardModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="vault-card-form" onsubmit="handleVaultCardSubmit(event)">
+      <form id="vault-card-form" autocomplete="off" onsubmit="handleVaultCardSubmit(event)">
         <input type="hidden" id="vault-card-form-id" value="">
 
         <div class="form-group">
           <label class="form-label" for="vault-card-form-name">NAME / PURPOSE</label>
-          <input type="text" id="vault-card-form-name" placeholder="e.g. Umma, Aniyan, Gold, Savings..." maxlength="40" required class="form-input">
+          <input type="search" enterkeyhint="next" autocomplete="off" id="vault-card-form-name" placeholder="e.g. Umma, Aniyan, Gold, Savings..." maxlength="40" required class="form-input">
         </div>
 
         <div class="form-group amount-group">
           <label class="form-label" for="vault-card-form-balance">CURRENT AMOUNT</label>
           <div class="amount-input-wrap" onclick="document.getElementById('vault-card-form-balance').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="vault-card-form-balance" step="any" min="0" placeholder="0" class="amount-input">
+            <input type="search" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="12" id="vault-card-form-balance" placeholder="0" class="amount-input">
           </div>
         </div>
 
@@ -852,20 +854,20 @@
         <button type="button" class="modal-close-btn" onclick="closeVaultEntryModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="vault-entry-form" onsubmit="handleVaultEntrySubmit(event)" novalidate>
+      <form id="vault-entry-form" autocomplete="off" onsubmit="handleVaultEntrySubmit(event)" novalidate>
         <p id="vault-entry-balance" class="vault-entry-balance" aria-live="polite"></p>
 
         <div class="form-group amount-group">
           <label id="vault-entry-amount-label" class="form-label" for="vault-entry-amount">AMOUNT</label>
           <div class="amount-input-wrap" onclick="document.getElementById('vault-entry-amount').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="vault-entry-amount" step="any" min="0" inputmode="decimal" placeholder="0" class="amount-input" oninput="previewVaultEntry()">
+            <input type="search" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="12" id="vault-entry-amount" placeholder="0" class="amount-input" oninput="previewVaultEntry()">
           </div>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="vault-entry-note">NOTE (OPTIONAL)</label>
-          <input type="text" id="vault-entry-note" placeholder="What is it for?" maxlength="100" autocomplete="off" class="form-input">
+          <input type="search" enterkeyhint="done" autocomplete="off" id="vault-entry-note" placeholder="What is it for?" maxlength="100" class="form-input">
         </div>
 
         <div class="modal-footer modal-footer-grid">
@@ -885,7 +887,7 @@
         <button type="button" class="modal-close-btn" onclick="closeDebtModal()" aria-label="Close">✕</button>
       </div>
 
-      <form id="debt-form" onsubmit="handleDebtSubmit(event)">
+      <form id="debt-form" autocomplete="off" onsubmit="handleDebtSubmit(event)">
         <input type="hidden" id="debt-form-id" value="">
 
         <div class="modal-type-switcher">
@@ -901,13 +903,13 @@
           <label class="form-label" for="debt-form-amount">AMOUNT</label>
           <div class="amount-input-wrap" onclick="document.getElementById('debt-form-amount').focus()">
             <span class="rupee-symbol">₹</span>
-            <input type="number" id="debt-form-amount" step="any" min="1" placeholder="0" required class="amount-input">
+            <input type="search" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="12" id="debt-form-amount" placeholder="0" required class="amount-input">
           </div>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="debt-form-person">PERSON NAME</label>
-          <input type="text" id="debt-form-person" placeholder="e.g. Riyas, Ameen..." maxlength="40" required class="form-input">
+          <input type="search" enterkeyhint="next" autocomplete="off" id="debt-form-person" placeholder="e.g. Riyas, Ameen..." maxlength="40" required class="form-input">
         </div>
 
         <div class="form-group">
@@ -917,7 +919,7 @@
 
         <div class="form-group">
           <label class="form-label" for="debt-form-notes">NOTE (OPTIONAL)</label>
-          <input type="text" id="debt-form-notes" placeholder="e.g. Return next month..." maxlength="150" class="form-input">
+          <input type="search" enterkeyhint="done" autocomplete="off" id="debt-form-notes" placeholder="e.g. Return next month..." maxlength="150" class="form-input">
         </div>
 
         <div class="modal-footer modal-footer-grid">
