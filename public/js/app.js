@@ -1947,7 +1947,7 @@ function vaultHistoryRow(cardId, h) {
           </span>
           ${h.note ? `<span class="vault-history-note">${escapeHtml(h.note)}</span>` : ''}
         </span>
-        <span class="vault-history-when">${vaultEntryDay(h)}<br>${vaultEntryTime(h)}</span>
+        <span class="vault-history-when"><b>${vaultEntryDay(h)}</b><br>${vaultEntryTime(h)}</span>
       </button>
     </li>
   `;

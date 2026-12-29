@@ -2597,6 +2597,17 @@ input[type="search"]::-webkit-search-decoration {
   margin-top: 12px;
   border-top: 1px solid var(--border-color);
 }
+/* Three strengths: the balance stands out, then the date, then note and time */
+.vault-history-list {
+  --history-strong: #dbe5df;
+  --history-mid: #aab6af;
+  --history-soft: #84918a;
+}
+:root[data-theme="light"] .vault-history-list {
+  --history-strong: #26332c;
+  --history-mid: #4b5a52;
+  --history-soft: #6f7b75;
+}
 .vault-history-list li { border-bottom: 1px solid var(--border-color); }
 
 .vault-history-row {
@@ -2620,7 +2631,7 @@ input[type="search"]::-webkit-search-decoration {
   margin-top: 2px;
   font-size: 0.76rem;
   line-height: 1.4;
-  color: var(--text-muted);
+  color: var(--history-soft);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2638,13 +2649,18 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .vault-history-sum {
-  color: var(--text-muted);
+  color: var(--history-strong);
+  font-weight: 600;
   font-size: 0.9rem;
 }
 .vault-history-sum b {
   font-size: 1.08rem;
   font-weight: 800;
   white-space: nowrap;
+}
+.vault-history-sum small {
+  color: var(--history-soft);
+  font-weight: 400;
 }
 .vault-history-sum .plus { color: var(--color-emerald); }
 .vault-history-sum .minus { color: var(--color-rose); }
@@ -2654,7 +2670,11 @@ input[type="search"]::-webkit-search-decoration {
   text-align: right;
   font-size: 0.76rem;
   line-height: 1.4;
-  color: var(--text-muted);
+  color: var(--history-soft);
+}
+.vault-history-when b {
+  color: var(--history-mid);
+  font-weight: 600;
 }
 
 .vault-history-more {
