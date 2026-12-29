@@ -10,6 +10,7 @@ const Budget = require('./models/Budget');
 const VaultEntry = require('./models/VaultEntry');
 const VaultCard = require('./models/VaultCard');
 const DebtEntry = require('./models/DebtEntry');
+const { amendVaultHistory } = require('./public/js/vault-history');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -788,10 +789,11 @@ app.delete('/api/vault/:id', async (req, res) => {
 // ==========================================
 
 const round2 = n => Math.round(n * 100) / 100;
+const cleanNote = note => String(note || '').trim().slice(0, 100);
 
 // Change a card's balance and record it in the same write, so the two always agree.
 // getDelta(balance) returns the change, or null to refuse it. opId makes retries harmless.
-async function changeVaultBalance(cardId, { opId, kind, at, getDelta }) {
+async function changeVaultBalance(cardId, { opId, kind, at, note, getDelta }) {
   for (let attempt = 0; attempt < 10; attempt++) {
     const card = await VaultCard.findById(cardId).lean();
     if (!card) return { status: 'missing' };
@@ -807,13 +809,43 @@ async function changeVaultBalance(cardId, { opId, kind, at, getDelta }) {
       { _id: cardId, balance: card.balance, ...(opId && { 'history._id': { $ne: opId } }) },
       {
         $set: { balance: round2(before + delta) },
-        $push: { history: { ...clientId(opId), before, delta, kind, at: clientTime(at) } }
+        $push: { history: { ...clientId(opId), before, delta, kind, at: clientTime(at), ...(note && { note }) } }
       },
       { runValidators: true }
     );
     if (result.modifiedCount === 1) return { status: 'ok' };
   }
   throw new Error('Vault card is busy, please try again');
+}
+
+// Correct (change = { amount, note }) or delete (change = null) one history entry
+async function changeVaultEntry(cardId, entryId, change) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const card = await VaultCard.findById(cardId).lean();
+    const amended = card && amendVaultHistory(card.history || [], entryId, change);
+    if (!amended) return { status: 'missing' };
+    if (amended.lowest < 0) return { status: 'refused' };
+
+    // Matches only if nothing else changed the card since it was read
+    const result = await VaultCard.updateOne(
+      { _id: cardId, balance: card.balance, updatedAt: card.updatedAt, history: { $size: card.history.length } },
+      { $set: { balance: amended.balance, history: amended.history } },
+      { runValidators: true }
+    );
+    if (result.matchedCount === 1) return { status: 'ok' };
+  }
+  throw new Error('Vault card is busy, please try again');
+}
+
+async function sendVaultEntryResult(res, cardId, status) {
+  if (status === 'missing') {
+    return res.status(404).json({ success: false, message: 'This entry no longer exists' });
+  }
+  if (status === 'refused') {
+    return res.status(400).json({ success: false, message: 'Not saved: the card would go below ₹0' });
+  }
+  const [saved] = await recentVaultCards({ _id: cardId }).lean();
+  res.json({ success: true, data: saved });
 }
 
 // Cards come with their latest 6 changes: 5 to show, and a 6th that means "there is more"
@@ -842,9 +874,37 @@ app.get('/api/vault/cards/:id/history', async (req, res) => {
   }
 });
 
+app.put('/api/vault/cards/:id/history/:entryId', async (req, res) => {
+  try {
+    const change = {};
+    if (req.body.note !== undefined) change.note = cleanNote(req.body.note);
+    if (req.body.amount !== undefined) {
+      change.amount = round2(parseFloat(req.body.amount));
+      if (isNaN(change.amount) || change.amount < 0) {
+        return res.status(400).json({ success: false, message: 'Please enter a valid amount' });
+      }
+    }
+    const { status } = await changeVaultEntry(req.params.id, req.params.entryId, change);
+    await sendVaultEntryResult(res, req.params.id, status);
+  } catch (error) {
+    console.error('Error updating vault entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to update entry', error: error.message });
+  }
+});
+
+app.delete('/api/vault/cards/:id/history/:entryId', async (req, res) => {
+  try {
+    const { status } = await changeVaultEntry(req.params.id, req.params.entryId, null);
+    await sendVaultEntryResult(res, req.params.id, status);
+  } catch (error) {
+    console.error('Error deleting vault entry:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete entry', error: error.message });
+  }
+});
+
 app.post('/api/vault/cards', async (req, res) => {
   try {
-    const { name, balance = 0, at } = req.body;
+    const { name, balance = 0, opId, at } = req.body;
     if (!name || !name.trim()) {
       return res.status(400).json({ success: false, message: 'Card name is required' });
     }
@@ -856,7 +916,7 @@ app.post('/api/vault/cards', async (req, res) => {
       ...clientId(req.body._id),
       name: name.trim(),
       balance: numBal,
-      history: numBal > 0 ? [{ before: 0, delta: numBal, kind: 'open', at: clientTime(at) }] : []
+      history: numBal > 0 ? [{ ...clientId(opId), before: 0, delta: numBal, kind: 'open', at: clientTime(at) }] : []
     });
     const saved = await saveOnce(card);
     res.status(201).json({ success: true, data: saved });
@@ -868,7 +928,7 @@ app.post('/api/vault/cards', async (req, res) => {
 
 app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
   try {
-    const { action, amount, opId, at } = req.body;
+    const { action, amount, opId, at, note } = req.body;
     if (!['add', 'withdraw'].includes(action)) {
       return res.status(400).json({ success: false, message: 'Action must be "add" or "withdraw"' });
     }
@@ -881,6 +941,7 @@ app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
       opId: clientId(opId)._id,
       kind: action,
       at,
+      note: cleanNote(note),
       getDelta: balance => (action === 'add' ? numAmt : (numAmt > balance ? null : -numAmt))
     });
     if (status === 'missing') {

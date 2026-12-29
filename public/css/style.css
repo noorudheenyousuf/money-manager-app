@@ -2532,75 +2532,6 @@ body {
   color: #fb7185;
 }
 
-.vault-inline-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.vault-inline-input-wrap {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  background: #0a110d;
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  padding: 0 10px;
-}
-
-.vault-inline-input-wrap.is-add { border-color: rgba(34, 197, 94, 0.65); }
-.vault-inline-input-wrap.is-withdraw { border-color: rgba(244, 63, 94, 0.65); }
-
-.vault-inline-rupee {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--text-muted);
-  margin-right: 4px;
-}
-
-.vault-inline-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: 10px 4px;
-  color: var(--text-main);
-  font-size: 0.95rem;
-  font-weight: 700;
-  outline: none;
-}
-
-.vault-inline-confirm {
-  background: var(--color-emerald);
-  color: #06190e;
-  border: none;
-  border-radius: 11px;
-  padding: 10px 14px;
-  font-size: 0.84rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.vault-inline-confirm.is-withdraw {
-  background: var(--color-rose);
-  color: #fff;
-}
-
-.vault-inline-cancel {
-  background: #17221c;
-  color: var(--text-muted);
-  border: 1px solid var(--border-color);
-  border-radius: 11px;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
 /* Vault card history (opens when the card is tapped) */
 .vault-item-card[data-vault-card] { cursor: pointer; }
 
@@ -2645,16 +2576,42 @@ body {
   margin-top: 12px;
   border-top: 1px solid var(--border-color);
 }
-.vault-history-list li {
+.vault-history-list li { border-bottom: 1px solid var(--border-color); }
+
+.vault-history-row {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--border-color);
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-history-row:active { opacity: 0.6; }
+.vault-history-row > :first-child { min-width: 0; }
+
+.vault-history-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The full page has room for the whole note */
+#vault-history-list .vault-history-note {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .vault-history-list li:last-child { border-bottom: 0; }
 .vault-history-list .vault-history-empty {
+  padding: 10px 0;
   color: var(--text-muted);
   font-size: 0.82rem;
 }
@@ -2689,6 +2646,35 @@ body {
   font: 700 0.88rem var(--font-sans);
   cursor: pointer;
 }
+
+/* Vault add / withdraw / correct sheet */
+.vault-entry-title + .modal-close-btn { flex: none; }
+.vault-entry-title {
+  min-width: 0;
+  padding-right: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-entry-balance {
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+.vault-entry-balance b { color: var(--text-main); }
+.vault-entry-balance .is-low { color: var(--color-rose); }
+
+.vault-entry-delete {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: var(--color-rose);
+  font: 700 0.88rem var(--font-sans);
+  cursor: pointer;
+}
+.vault-entry-delete.hidden { display: none; }
 
 /* ================= REDESIGN: HOME, SWIPE ROWS, BUDGETS, DONUT ================= */
 .hero-seg-switch {
@@ -3376,7 +3362,6 @@ body {
 :root[data-theme="light"] .mode-chip span,
 :root[data-theme="light"] .photo-pick-btn,
 :root[data-theme="light"] .cat-budget-input-wrap,
-:root[data-theme="light"] .vault-inline-input-wrap,
 :root[data-theme="light"] .ledgers-back-btn,
 :root[data-theme="light"] .btn-secondary {
   background: var(--bg-card-sub);

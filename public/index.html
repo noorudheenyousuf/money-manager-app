@@ -844,6 +844,39 @@
     </div>
   </div>
 
+  <!-- Vault add / withdraw, and correcting an entry from the history -->
+  <div id="vault-entry-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog tx-modal-dialog">
+      <div class="modal-header">
+        <h3 id="vault-entry-title" class="modal-title vault-entry-title"></h3>
+        <button type="button" class="modal-close-btn" onclick="closeVaultEntryModal()" aria-label="Close">✕</button>
+      </div>
+
+      <form id="vault-entry-form" onsubmit="handleVaultEntrySubmit(event)" novalidate>
+        <p id="vault-entry-balance" class="vault-entry-balance" aria-live="polite"></p>
+
+        <div class="form-group amount-group">
+          <label id="vault-entry-amount-label" class="form-label" for="vault-entry-amount">AMOUNT</label>
+          <div class="amount-input-wrap" onclick="document.getElementById('vault-entry-amount').focus()">
+            <span class="rupee-symbol">₹</span>
+            <input type="number" id="vault-entry-amount" step="any" min="0" inputmode="decimal" placeholder="0" class="amount-input" oninput="previewVaultEntry()">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="vault-entry-note">NOTE (OPTIONAL)</label>
+          <input type="text" id="vault-entry-note" placeholder="What is it for?" maxlength="100" autocomplete="off" class="form-input">
+        </div>
+
+        <div class="modal-footer modal-footer-grid">
+          <button type="button" class="btn btn-secondary" onclick="closeVaultEntryModal()">Cancel</button>
+          <button type="submit" id="vault-entry-submit" class="btn btn-primary">Add</button>
+        </div>
+        <button type="button" id="vault-entry-delete" class="vault-entry-delete hidden" onclick="confirmDeleteVaultEntry()">Delete this entry</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= ADD / EDIT LEND & BORROW MODAL ================= -->
   <div id="debt-modal" class="modal-backdrop hidden">
     <div class="modal-dialog tx-modal-dialog">
@@ -979,6 +1012,7 @@
 
   <!-- Scripts -->
   <script src="/js/outbox.js"></script>
+  <script src="/js/vault-history.js"></script>
   <script src="/js/pwa.js"></script>
   <script src="/js/app.js"></script>
 </body>

@@ -5,7 +5,9 @@ const VaultHistorySchema = new mongoose.Schema({
   before: { type: Number, required: true },
   delta: { type: Number, required: true },
   kind: { type: String, enum: ['open', 'add', 'withdraw', 'edit'], required: true },
-  at: { type: Date, default: Date.now }
+  at: { type: Date, default: Date.now },
+  note: { type: String, trim: true, maxlength: 100 },
+  amended: Boolean // the amount was corrected later
 });
 
 const VaultCardSchema = new mongoose.Schema({
