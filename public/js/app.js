@@ -547,8 +547,10 @@ function renderBalanceView() {
     banner.classList.toggle('hidden', sum.totalIncome !== 0);
   }
 
-  document.getElementById('recent-activity-list').innerHTML =
-    state.transactions.slice(0, 4).map(t => entryRow(t, true)).join('') ||
+  const recent = state.transactions.slice(0, 5);
+  const recentList = document.getElementById('recent-activity-list');
+  recentList.parentElement.style.setProperty('--rows', Math.max(1, recent.length)); // limits how tall the card may grow
+  recentList.innerHTML = recent.map(t => entryRow(t, true)).join('') ||
     '<p class="entries-empty">No entries this month. Tap + to add one.</p>';
 }
 

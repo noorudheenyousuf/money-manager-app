@@ -2249,7 +2249,7 @@ button.home-tile:active { transform: scale(0.97); }
 }
 .home-daily.hidden { display: none; }
 
-/* Home fills the screen: the two ledger tiles take whatever height is left */
+/* Home fills the screen: the rows of Recent share whatever height is left */
 #view-balance.active {
   display: flex;
   flex-direction: column;
@@ -2258,6 +2258,10 @@ button.home-tile:active { transform: scale(0.97); }
 }
 .alert-card.hidden { display: none; }
 .home-recent {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(45px + var(--rows, 5) * 62px);
   margin-top: 10px;
   padding: 12px 14px 4px;
   background: var(--bg-card);
@@ -2269,12 +2273,17 @@ button.home-tile:active { transform: scale(0.97); }
   align-items: center;
   justify-content: space-between;
 }
-.home-recent .swipe-row-inner { padding: 8px 0; }
+.home-recent .entries-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.home-recent .swipe-wrap { flex: 1 0 auto; display: grid; }
+.home-recent .swipe-row-inner { padding: 5px 0; }
 .home-recent .vault-dot { width: 32px; height: 32px; }
 .home-ledgers {
-  flex: 1;
-  min-height: 70px;
-  max-height: 210px;
+  flex: none;
+  height: 98px;
 }
 .home-ledgers .home-tile {
   --tint: 59, 110, 240;
@@ -2309,21 +2318,7 @@ button.home-tile:active { transform: scale(0.97); }
   color: var(--color-emerald);
 }
 .home-ledgers i.is-out { color: var(--color-rose); }
-/* Three recent entries; a fourth on tall phones, two on short ones */
-@media (max-height: 889px) {
-  .home-recent .swipe-wrap:nth-child(4) { display: none; }
-  .home-recent .swipe-wrap:nth-child(3) { border-bottom: 0; }
-}
-@media (min-height: 830px) {
-  .home-recent .swipe-row-inner { padding: 13px 0; }
-  .home-ledgers .home-tile { padding: 14px 15px; }
-  .home-ledgers small:first-child { margin-bottom: auto; }
-  .home-ledgers b { font-size: 1.25rem; }
-  .home-ledgers i { font-size: 1.05rem; }
-}
-@media (max-height: 765px) {
-  .home-ledgers .home-tile { padding: 8px 13px; }
-  .home-ledgers .home-tile-icon { display: none; }
+.home-tile-icon { display: none; }
   .home-ledgers small:first-child { margin-bottom: 2px; }
 }
 @media (max-height: 725px) {
