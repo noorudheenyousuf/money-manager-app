@@ -120,14 +120,10 @@ async function flushOutbox() {
 
 // Only speak up when saving is taking noticeably long
 function renderOutboxStatus() {
-  const banner = document.getElementById('outbox-banner');
-  if (!banner) return;
-  const pending = readOutbox();
-  const isLate = pending.length > 0 && Date.now() - pending[0].at > 5000;
-  banner.classList.toggle('hidden', !isLate);
-  if (isLate) {
-    banner.textContent = `${pending.length} ${pending.length === 1 ? 'change' : 'changes'} saved on this phone. Sending to the server…`;
-  }
+  const label = document.getElementById('outbox-status');
+  if (!label) return;
+  const [oldest] = readOutbox();
+  label.classList.toggle('hidden', !oldest || Date.now() - oldest.at < 5000);
 }
 setInterval(renderOutboxStatus, 2000);
 

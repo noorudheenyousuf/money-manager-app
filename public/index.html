@@ -104,9 +104,6 @@
     <span>⚠️ Offline mode active. Transactions are saved locally and will sync when reconnected.</span>
   </div>
 
-  <!-- Shown only when saving to the server takes long -->
-  <div id="outbox-banner" class="outbox-banner hidden" role="status"></div>
-
   <!-- Text and amount boxes are type="search" on purpose: Chrome on Android puts a
        password / card / address bar over the keyboard for other types -->
   <!-- Main Mobile App Wrapper -->
@@ -137,6 +134,8 @@
           </svg>
           <div class="header-brand-text-wrap">
             <span class="header-brand-name">CashFlow</span>
+            <!-- Shown only when saving to the server takes long -->
+            <span id="outbox-status" class="sync-status-pill is-saving hidden" role="status">Saving…</span>
             <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
               <span class="sync-dot"></span>Syncing
             </span>
