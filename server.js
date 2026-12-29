@@ -542,7 +542,7 @@ app.post('/api/categories', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid category type' });
     }
     if (!icon || !icon.trim()) {
-      return res.status(400).json({ success: false, message: 'Please select a category photo' });
+      return res.status(400).json({ success: false, message: 'Please select a category icon' });
     }
 
     const cleanName = name.trim();

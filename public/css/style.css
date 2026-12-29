@@ -294,6 +294,7 @@ body {
   text-align: center;
   font-weight: 600;
 }
+.offline-banner svg { vertical-align: -3px; margin-right: 4px; }
 .offline-banner.hidden { display: none; }
 
 /* Set briefly after a sheet closes, so a second tap cannot land on what was behind it */
@@ -319,32 +320,6 @@ body {
 }
 
 /* ================= 🌟 FOCUSED BIG WINDOW ("MONEY LEFT") ================= */
-.focused-hero-card {
-  background: linear-gradient(160deg, #131c17 0%, #0d1410 100%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius-xl);
-  padding: 20px 20px 22px 20px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-}
-
-.focused-hero-card::after {
-  content: '';
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 140px;
-  height: 140px;
-  background: radial-gradient(circle, rgba(34, 197, 94, 0.12) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.hero-card-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 
 .hero-card-tag {
   font-size: 0.72rem;
@@ -358,44 +333,6 @@ body {
   font-size: 0.76rem;
   color: var(--text-dim);
   font-weight: 600;
-}
-
-.hero-amount-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 6px 0 14px 0;
-  flex-wrap: wrap;
-}
-
-.hero-amount-group {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.hero-amount-clickable {
-  cursor: pointer;
-  border-radius: var(--radius-md);
-  padding: 4px 6px;
-  margin: 2px -6px 2px -6px;
-  transition: background 0.15s, transform 0.15s;
-}
-
-.hero-amount-clickable:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.hero-amount-clickable:active {
-  transform: scale(0.98);
-}
-
-.hero-badges-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .balance-toggle-pill {
@@ -499,19 +436,6 @@ body {
   font-weight: 700;
 }
 
-.hero-stat-clickable {
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
-}
-
-.hero-stat-clickable:hover {
-  border-color: rgba(34, 197, 94, 0.35);
-}
-
-.hero-stat-clickable:active {
-  transform: scale(0.97);
-}
-
 .amount-sub-badge {
   font-size: 1.15rem;
   color: var(--text-dim);
@@ -528,115 +452,13 @@ body {
   transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hero-spend-summary-row {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.hero-spend-text {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
 /* Dual Stat Cards (Income In / Spent Out) */
-.hero-dual-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.hero-stat-card {
-  background: #16201b;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-
-.income-stat .stat-header {
-  color: #4ade80;
-}
-
-.expense-stat .stat-header {
-  color: #fb7185;
-}
-
-.stat-amount {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #ffffff;
-}
 
 /* Action Buttons Stack (Matching Screenshot 1) */
-.hero-btn-stack {
-  display: flex;
-  
-  gap: 10px;
-}
-
-.btn-hero-expense {
-  flex: 1;
-  background: #22c55e;
-  color: #06190e;
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 13px 18px;
-  font-size: 0.95rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  box-shadow: 0 4px 18px rgba(34, 197, 94, 0.35);
-  transition: transform 0.15s, opacity 0.15s;
-}
-
-.btn-hero-income {
-  flex: 1;
-  background: #17221c;
-  color: #ffffff;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 12px 18px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: transform 0.15s, background 0.15s;
-}
-
-.btn-hero-expense:active, .btn-hero-income:active {
-  transform: scale(0.98);
-}
 
 .btn-plus-icon {
   font-size: 1.3rem;
   line-height: 1;
-}
-
-.hero-footer-note {
-  margin-top: 14px;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  font-weight: 500;
 }
 
 .text-emerald {
@@ -1622,6 +1444,9 @@ input[type="search"]::-webkit-search-decoration {
   pointer-events: none;
 }
 
+.toast-icon { display: grid; flex: none; color: var(--color-emerald); }
+.toast-danger .toast-icon { color: var(--color-rose); }
+.toast-info .toast-icon { color: var(--color-amber); }
 .toast {
   background: #1c2722;
   border: 1px solid var(--border-color);
@@ -1647,35 +1472,40 @@ input[type="search"]::-webkit-search-decoration {
 .toast.toast-danger { border-left: 4px solid var(--color-rose); }
 
 /* ================= BUDGETS & CUSTOM CATEGORIES ================= */
-.category-photo-img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  object-fit: cover;
-  display: block;
-  flex-shrink: 0;
+.cat-icon {
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--cat) 65%, white);
 }
+[data-theme="light"] .cat-icon { color: var(--cat); }
+.cat-icon svg { width: 24px; height: 24px; }
 
-.activity-icon-bubble .category-photo-img {
+/* In a list the icon fills its box with its own colour */
+.vault-dot.vault-dot:has(> .cat-icon),
+.activity-icon-bubble:has(> .cat-icon),
+.summary-cat-ico:has(> .cat-icon) { background: none; }
+.vault-dot > .cat-icon,
+.activity-icon-bubble > .cat-icon,
+.summary-cat-ico > .cat-icon,
+.cat-name-icon > .cat-icon {
   width: 100%;
   height: 100%;
   border-radius: inherit;
+  background: color-mix(in srgb, var(--cat) 16%, transparent);
 }
+.vault-dot > .cat-icon svg,
+.summary-cat-ico > .cat-icon svg { width: 18px; height: 18px; }
+.activity-icon-bubble > .cat-icon svg { width: 21px; height: 21px; }
 
-.chip-pill .category-photo-img {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 4px;
+.chip-pill .cat-icon,
+.custom-cat-pill .cat-icon {
+  display: inline-grid;
+  vertical-align: -3px;
+  margin-right: 2px;
 }
-
-.category-tile-icon .category-photo-img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-}
+.chip-pill .cat-icon svg,
+.custom-cat-pill .cat-icon svg { width: 15px; height: 15px; }
+.chip-pill.active .cat-icon { color: inherit; }
 
 .category-tile-new {
   border-style: dashed;
@@ -1852,55 +1682,39 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* Variety Category Photo Picker Grid */
-.category-photo-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  max-height: 215px;
-  overflow-y: auto;
-  padding: 4px 2px;
-}
-
-.photo-pick-btn {
+.cat-name-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  background: #131d17;
-  border: 2px solid rgba(255, 255, 255, 0.06);
+  gap: 10px;
+}
+.cat-name-row .form-input { flex: 1; min-width: 0; }
+.cat-name-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
   border-radius: 14px;
-  padding: 7px 4px;
+}
+.category-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  max-height: 172px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.icon-pick-btn {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  background: var(--bg-card-sub);
+  border: 1.5px solid transparent;
+  border-radius: 13px;
   cursor: pointer;
-  color: var(--text-muted);
-  transition: all 0.15s ease;
 }
-
-.photo-pick-btn:active {
-  transform: scale(0.95);
-}
-
-.photo-pick-btn img {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
-  object-fit: cover;
-  display: block;
-}
-
-.photo-pick-label {
-  font-size: 0.65rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.photo-pick-btn.selected {
-  border-color: #22c55e;
-  background: #123322;
-  color: #4ade80;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+.icon-pick-btn svg { width: 21px; height: 21px; }
+.icon-pick-btn.selected {
+  border-color: var(--color-emerald);
+  background: var(--color-emerald-bg);
 }
 
 .cat-budget-input-wrap {
@@ -1968,255 +1782,27 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* ================= SEPARATE LEDGERS (VAULT & LEND/BORROW) ================= */
-.separate-ledgers-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ledgers-section-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.ledgers-isolated-pill {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(59, 130, 246, 0.22);
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-}
-
-.ledgers-launcher-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.ledger-launcher-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--radius-lg);
-  padding: 13px 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  text-align: left;
-  color: var(--text-main);
-  transition: transform 0.15s, border-color 0.15s, background 0.15s;
-}
-
-.ledger-launcher-card:active {
-  transform: scale(0.97);
-}
-
-.ledger-launcher-card.vault-card:hover {
-  border-color: rgba(34, 197, 94, 0.35);
-}
-
-.ledger-launcher-card.debt-card:hover {
-  border-color: rgba(59, 130, 246, 0.35);
-}
-
-.ledger-launcher-arrow {
-  color: var(--text-dim);
-  flex-shrink: 0;
-}
 
 /* Ledgers Sub-View Header & Segmented Switcher */
-.ledgers-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
 
-.ledgers-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: #141c18;
-  border: 1px solid var(--border-color);
-  color: var(--text-main);
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ledgers-back-btn:active {
-  transform: scale(0.96);
-}
-
-.ledgers-segmented-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  background: #111815;
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  padding: 4px;
-}
-
-.ledger-seg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  font-weight: 700;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.ledger-seg-btn.active {
-  background: #1b2a22;
-  color: var(--color-emerald-light);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-}
-
-.ledger-panel.hidden {
-  display: none;
-}
-
-.quick-label-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.quick-label-chip {
-  background: #131d17;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.quick-label-chip:hover {
-  border-color: var(--color-emerald);
-  color: var(--color-emerald-light);
-}
-
-.debt-status-badge {
-  font-size: 0.64rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.debt-status-badge.lent {
-  background: rgba(34, 197, 94, 0.14);
-  color: var(--color-emerald-light);
-}
-
-.debt-status-badge.borrowed {
-  background: var(--color-rose-bg);
-  color: var(--color-rose);
-}
-
-.debt-status-badge.settled {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
-}
-
-/* Lend & Borrow record rows */
-.swipe-row-inner.debt-row {
-  gap: 10px;
-  padding: 12px 0;
-}
-
-.debt-row-icon {
+/* Lend & Borrow rows: an entry row with a "settled" button at the end */
+.debt-settle-btn {
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: var(--radius-full);
-  background: #1a211c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.debt-row.lent .debt-row-icon { color: #6fdc8c; }
-.debt-row.borrowed .debt-row-icon { color: #fb7185; }
-
-.debt-row-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.debt-row-name,
-.debt-row-sub {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.debt-row-name {
-  font-size: 0.94rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.debt-row-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.debt-row-meta .debt-status-badge { flex: none; }
-
-.debt-row-sub {
-  min-width: 0;
-  font-size: 0.75rem;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-color);
+  border-radius: 50%;
+  background: transparent;
   color: var(--text-muted);
-}
-
-.debt-row-amount {
-  flex: none;
-  font-size: 0.98rem;
-  font-weight: 800;
-}
-.debt-row.lent .debt-row-amount { color: var(--color-emerald); }
-.debt-row.borrowed .debt-row-amount { color: var(--color-rose); }
-
-.debt-settle-btn {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: #1a211c;
-  color: #6fdc8c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
 }
 
 /* Dim the contents, not the row: the red delete button sits behind it */
 .debt-row.is-settled > :not(.debt-settle-btn) { opacity: 0.6; }
 .debt-row.is-settled .debt-settle-btn {
+  border-color: var(--color-emerald);
   background: var(--color-emerald);
   color: #ffffff;
 }
@@ -2876,16 +2462,16 @@ button.home-tile:active { transform: scale(0.97); }
   width: 76px;
   margin: 0 auto 9px;
 }
-.budget-ring svg {
+.budget-ring > svg {
   display: block;
   transform: rotate(-90deg);
 }
-.budget-ring circle {
+.budget-ring > svg circle {
   fill: none;
   stroke: var(--bg-card-sub);
   stroke-width: 4;
 }
-.budget-ring .budget-ring-fill {
+.budget-ring > svg .budget-ring-fill {
   stroke: var(--ring);
   stroke-linecap: round;
 }
@@ -2950,15 +2536,10 @@ button.home-tile:active { transform: scale(0.97); }
 }
 
 /* Swipe-Left-to-Delete Rows */
-.swipe-list-group {
-  display: flex;
-  flex-direction: column;
-}
 
 .swipe-wrap {
   position: relative;
   border-bottom: 1px solid var(--border-color);
-  background: var(--color-rose);
   overflow: hidden;
 }
 
@@ -2977,6 +2558,12 @@ button.home-tile:active { transform: scale(0.97); }
   color: #fff;
   font: 700 0.84rem var(--font-sans);
   cursor: pointer;
+  visibility: hidden; /* or its red shows through at the rounded corners */
+  transition: visibility 0.2s;
+}
+.swipe-wrap:has(> .swipe-row-inner[style*="translate"]) > .swipe-del-btn {
+  visibility: visible;
+  transition: none;
 }
 
 .swipe-row-inner {
@@ -3184,22 +2771,6 @@ button.home-tile:active { transform: scale(0.97); }
   border-bottom: 1px solid var(--border-color);
 }
 
-:root[data-theme="light"] .focused-hero-card {
-  background: var(--bg-card);
-  border-color: var(--border-color);
-  box-shadow: 0 4px 18px rgba(16, 21, 19, 0.05);
-}
-
-:root[data-theme="light"] .focused-hero-card::after {
-  display: none;
-}
-
-:root[data-theme="light"] .hero-stat-card {
-  background-color: var(--bg-card-sub);
-  border-color: var(--border-color);
-  color: var(--text-main);
-}
-
 :root[data-theme="light"] .chip-pill.active { color: #fff; }
 
 :root[data-theme="light"] .bottom-nav {
@@ -3244,9 +2815,7 @@ button.home-tile:active { transform: scale(0.97); }
 :root[data-theme="light"] .date-input-wrap,
 :root[data-theme="light"] .category-tile-btn,
 :root[data-theme="light"] .mode-chip span,
-:root[data-theme="light"] .photo-pick-btn,
 :root[data-theme="light"] .cat-budget-input-wrap,
-:root[data-theme="light"] .ledgers-back-btn,
 :root[data-theme="light"] .btn-secondary {
   background: var(--bg-card-sub);
   border-color: var(--border-color);
@@ -3256,7 +2825,6 @@ button.home-tile:active { transform: scale(0.97); }
 :root[data-theme="light"] .rupee-symbol,
 :root[data-theme="light"] .amount-input,
 :root[data-theme="light"] .date-display-text,
-:root[data-theme="light"] .stat-amount,
 :root[data-theme="light"] .activity-item-title,
 :root[data-theme="light"] .activity-item-amount.expense,
 :root[data-theme="light"] .cat-row-amount {
@@ -3270,8 +2838,7 @@ button.home-tile:active { transform: scale(0.97); }
 }
 
 :root[data-theme="light"] .category-tile-btn.selected,
-:root[data-theme="light"] .mode-chip input:checked + span,
-:root[data-theme="light"] .photo-pick-btn.selected {
+:root[data-theme="light"] .mode-chip input:checked + span {
   background: rgba(47, 158, 68, 0.14);
   border-color: var(--color-emerald);
   color: var(--color-emerald);
