@@ -573,13 +573,9 @@ function renderBalanceView() {
 
   // Daily Allowance follows the switch
   const allowanceNote = document.getElementById('hero-daily-allowance-note');
-  const showAllowance = sum.isCurrentMonth && sum.daysLeft > 0;
-  allowanceNote.classList.toggle('hidden', !showAllowance);
-  if (showAllowance) {
-    const dailyVal = displayBalance > 0 ? Math.round(displayBalance / sum.daysLeft) : 0;
-    document.getElementById('hero-daily-allowance-val').textContent = formatRupees(dailyVal);
-    document.getElementById('hero-days-left-val').textContent = `${sum.daysLeft} ${sum.daysLeft === 1 ? 'day' : 'days'}`;
-  }
+  const perDay = sum.isCurrentMonth && sum.daysLeft > 0 ? Math.round(displayBalance / sum.daysLeft) : 0;
+  allowanceNote.classList.toggle('hidden', perDay <= 0); // nothing useful to say
+  allowanceNote.textContent = `You can spend ${formatRupees(perDay)} a day for the next ${sum.daysLeft === 1 ? 'day' : `${sum.daysLeft} days`}`;
 
   // Welcome Income Prompt Banner
   const banner = document.getElementById('first-income-banner');
@@ -587,7 +583,9 @@ function renderBalanceView() {
     banner.classList.toggle('hidden', sum.totalIncome !== 0);
   }
 
-  renderWhereItWentPreview(sum);
+  document.getElementById('recent-activity-list').innerHTML =
+    state.transactions.slice(0, 4).map(t => entryRow(t, true)).join('') ||
+    '<p class="entries-empty">No entries this month. Tap + to add one.</p>';
 }
 
 function setBalanceMode(mode) {
@@ -597,45 +595,6 @@ function setBalanceMode(mode) {
   renderBalanceView();
 }
 window.setBalanceMode = setBalanceMode;
-
-function renderWhereItWentPreview(sum) {
-  const container = document.getElementById('where-it-went-preview');
-  if (!container) return;
-
-  const expenses = sum.categoryTotals?.expense || {};
-  const entries = Object.entries(expenses).sort((a, b) => b[1] - a[1]).slice(0, 3);
-
-  if (entries.length === 0) {
-    container.innerHTML = `
-      <div style="color: var(--text-dim); font-size: 0.82rem; padding: 4px 0;">
-        No spendings recorded yet.
-      </div>
-    `;
-    return;
-  }
-
-  const totalExp = sum.totalExpense || 1;
-  const barColors = ['#6fa0ff', '#8b5cf6', '#5cc46b', '#e0a63c', '#ec4899'];
-
-  container.innerHTML = entries.map(([cat, amt], idx) => {
-    const icon = getCategoryIcon('expense', cat);
-    const pct = Math.round((amt / totalExp) * 100);
-    const color = barColors[idx % barColors.length];
-    return `
-      <div class="cat">
-        <div class="top">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="display:inline-flex;align-items:center;">${icon}</span>
-            <span>${escapeHtml(cat)}</span>
-            <span style="color:var(--text-muted);font-size:0.78rem;">${pct}%</span>
-          </div>
-          <b>${formatRupees(amt)}</b>
-        </div>
-        <div class="meter"><b style="width:${pct}%;background:${color};"></b></div>
-      </div>
-    `;
-  }).join('');
-}
 
 // ========================================================
 // 3. RENDER TAB 2: ENTRIES (income and spent together)
@@ -1666,7 +1625,7 @@ function renderHomeLedgerCards() {
     if (toGet === 0 && toPay === 0) {
       debtsSub.textContent = 'All settled';
     } else {
-      debtsSub.innerHTML = `<span class="plus">+${formatRupees(toGet)}</span> / −${formatRupees(toPay)}`;
+      debtsSub.innerHTML = `<i>+${formatRupees(toGet)}</i><i class="is-out">−${formatRupees(toPay)}</i>`;
     }
   }
 }
@@ -1795,7 +1754,7 @@ function renderVaultHistory() {
 
 function renderVaultCardsList() {
   const container = document.getElementById('vault-cards-list');
-  if (!container) return;
+  if (!container || state.vaultDragging) return; // redrawn when the card is let go
 
   if (!state.vaultCards || state.vaultCards.length === 0) {
     container.innerHTML = `
@@ -1836,6 +1795,105 @@ function renderVaultCardsList() {
       </div>
     `;
   }).join('');
+}
+
+// Hold a card, then drag it up or down to arrange the cards
+function initVaultCardDrag() {
+  const HOLD_MS = 350;
+  const EDGE = 110; // px from the top or bottom of the screen where the page scrolls along
+  const list = document.getElementById('vault-cards-list');
+  const orderOf = () => [...list.querySelectorAll('[data-vault-card]')].map(el => el.dataset.vaultCard);
+  let holdTimer = null;
+  let press = null; // { card, x, y } until the hold is over
+  let drag = null; // { card, grab, y, before }
+  let justDragged = false;
+
+  const place = () => {
+    const { card } = drag;
+    const top = drag.y + window.scrollY - drag.grab;
+    const prev = card.previousElementSibling;
+    const next = card.nextElementSibling;
+    // The other card is the one moved: moving the held card would end the touch
+    if (prev && top < prev.offsetTop + prev.offsetHeight / 2) {
+      slide(prev, () => card.after(prev));
+    } else if (next && top + card.offsetHeight > next.offsetTop + next.offsetHeight / 2) {
+      slide(next, () => card.before(next));
+    }
+    card.style.transform = `translateY(${top - card.offsetTop}px) scale(1.02)`;
+  };
+
+  const slide = (el, move) => {
+    const from = el.offsetTop;
+    move();
+    el.animate([{ transform: `translateY(${from - el.offsetTop}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  };
+
+  const scrollAlong = () => {
+    if (!drag) return;
+    const step = drag.y < EDGE ? -8 : (drag.y > window.innerHeight - EDGE ? 8 : 0);
+    if (step) {
+      window.scrollBy(0, step);
+      place();
+    }
+    requestAnimationFrame(scrollAlong);
+  };
+
+  const cancelHold = () => {
+    clearTimeout(holdTimer);
+    press = null;
+  };
+
+  const lift = () => {
+    const { card, y } = press;
+    press = null;
+    if (!card.isConnected) return;
+    drag = { card, y, grab: y + window.scrollY - card.offsetTop, before: orderOf().join() };
+    state.vaultDragging = true;
+    card.classList.add('is-dragging');
+    if (navigator.vibrate) navigator.vibrate(15);
+    place();
+    requestAnimationFrame(scrollAlong);
+  };
+
+  const drop = () => {
+    cancelHold();
+    if (!drag) return;
+    const ids = orderOf();
+    const changed = ids.join() !== drag.before;
+    drag = null;
+    state.vaultDragging = false;
+    justDragged = true;
+    setTimeout(() => { justDragged = false; }, 50);
+    // A card added meanwhile is not in the list yet: index -1 keeps it on top
+    changeVaultLocally([...state.vaultCards].sort((a, b) => ids.indexOf(a._id) - ids.indexOf(b._id)));
+    if (changed) queueWrite('vault', 'PUT', '/api/vault/cards/order', { ids: state.vaultCards.map(c => c._id) });
+  };
+
+  list.addEventListener('pointerdown', (ev) => {
+    const card = ev.target.closest('[data-vault-card]');
+    if (!card || !ev.isPrimary || ev.button !== 0 || drag || state.vaultCards.length < 2) return;
+    cancelHold();
+    press = { card, x: ev.clientX, y: ev.clientY };
+    holdTimer = setTimeout(lift, HOLD_MS);
+  });
+  window.addEventListener('pointermove', (ev) => {
+    if (!ev.isPrimary) return;
+    if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 8) cancelHold(); // a scroll, not a hold
+    if (!drag) return;
+    drag.y = ev.clientY;
+    place();
+  });
+  window.addEventListener('pointerup', ev => ev.isPrimary && drop());
+  window.addEventListener('pointercancel', ev => ev.isPrimary && drop());
+
+  // While a card is held: no page scroll, no long-press menu, and no tap when it is let go
+  list.addEventListener('touchmove', ev => drag && ev.preventDefault(), { passive: false });
+  list.addEventListener('contextmenu', ev => (drag || press) && ev.preventDefault());
+  list.addEventListener('click', (ev) => {
+    if (!justDragged) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+  }, true);
 }
 
 // ---- Add / withdraw sheet. With an entryId it corrects that history entry instead.
@@ -2413,7 +2471,7 @@ function initSwipeLists() {
     cancelled = true;
   };
 
-  ['spending-grouped-list', 'entries-modal-list', 'debts-entries-list'].forEach(id => {
+  ['recent-activity-list', 'spending-grouped-list', 'entries-modal-list', 'debts-entries-list'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('pointerdown', onPointerDown);
@@ -2556,6 +2614,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   initTheme();
   initSwipeLists();
+  initVaultCardDrag();
   updateFabForTab(state.activeTab);
 
   flushOutbox(); // send anything left from last time
