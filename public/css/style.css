@@ -2261,7 +2261,7 @@ button.home-tile:active { transform: scale(0.97); }
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  max-height: calc(45px + var(--rows, 5) * 62px);
+  max-height: calc(45px + var(--rows, 4) * 70px);
   margin-top: 10px;
   padding: 12px 14px 4px;
   background: var(--bg-card);
@@ -2289,9 +2289,8 @@ button.home-tile:active { transform: scale(0.97); }
   --tint: 59, 110, 240;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
   gap: 0;
-  padding: 10px 13px;
+  padding: 11px 13px;
   border: 0;
   background: rgba(var(--tint), 0.2);
 }
@@ -2311,13 +2310,18 @@ button.home-tile:active { transform: scale(0.97); }
   color: #fff;
 }
 .home-ledgers i {
-  display: block;
-  font-size: 0.95rem;
+  display: inline-block;
+  margin-right: 4px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--color-emerald);
+  color: #fff;
+  font-size: 0.75rem;
   font-style: normal;
-  line-height: 1.3;
-  color: var(--color-emerald);
+  letter-spacing: -0.2px;
 }
-.home-ledgers i.is-out { color: var(--color-rose); }
+.home-ledgers i.is-out { background: var(--color-rose); }
+:root:not([data-theme="light"]) .home-ledgers i { color: #0b120e; }
 .home-tile-icon { display: none; }
   .home-ledgers small:first-child { margin-bottom: 2px; }
 }

@@ -547,7 +547,7 @@ function renderBalanceView() {
     banner.classList.toggle('hidden', sum.totalIncome !== 0);
   }
 
-  const recent = state.transactions.slice(0, 5);
+  const recent = state.transactions.slice(0, 4);
   const recentList = document.getElementById('recent-activity-list');
   recentList.parentElement.style.setProperty('--rows', Math.max(1, recent.length)); // limits how tall the card may grow
   recentList.innerHTML = recent.map(t => entryRow(t, true)).join('') ||
@@ -1577,6 +1577,14 @@ function executeDeleteTx() {
 // SEPARATE PAGES: SAVINGS VAULT CARDS & LEND/BORROW TRACKER
 // ========================================================
 
+// ₹1,11,500 as ₹1.1L, ₹98,750 as ₹98.8K (₹99K on a narrow phone)
+function shortRupees(amount) {
+  const [unit, letter] = amount >= 99950 ? (amount >= 9995000 ? [1e7, 'Cr'] : [1e5, 'L']) : [1000, 'K'];
+  const value = amount / unit;
+  const step = value < 10 || window.innerWidth >= 400 ? 10 : 1;
+  return amount < 1000 ? formatRupees(Math.round(amount)) : `₹${Math.round(value * step) / step}${letter}`;
+}
+
 function renderHomeLedgerCards() {
   const vaultSub = document.getElementById('home-vault-total-sub');
   const vaultAmt = document.getElementById('home-vault-total-amt');
@@ -1596,7 +1604,13 @@ function renderHomeLedgerCards() {
     if (toGet === 0 && toPay === 0) {
       debtsSub.textContent = 'All settled';
     } else {
-      debtsSub.innerHTML = `<i>+${formatRupees(toGet)}</i><i class="is-out">−${formatRupees(toPay)}</i>`;
+      // One line, beside the + button: long amounts are shortened (the page has them in full)
+      const room = window.innerWidth >= 400 ? 12 : 9;
+      const full = [toGet, toPay].filter(Boolean).map(formatRupees).join('');
+      const show = full.length > room ? shortRupees : formatRupees;
+      debtsSub.innerHTML =
+        (toGet ? `<i aria-label="To receive ${formatRupees(toGet)}">${show(toGet)}</i>` : '') +
+        (toPay ? `<i class="is-out" aria-label="To pay ${formatRupees(toPay)}">${show(toPay)}</i>` : '');
     }
   }
 }
