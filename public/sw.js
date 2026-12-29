@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cashflow-v3.1.3';
+const CACHE_NAME = 'cashflow-v3.2.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

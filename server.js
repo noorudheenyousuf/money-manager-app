@@ -844,16 +844,21 @@ async function sendVaultEntryResult(res, cardId, status) {
   if (status === 'refused') {
     return res.status(400).json({ success: false, message: 'Not saved: the card would go below ₹0' });
   }
-  const [saved] = await recentVaultCards({ _id: cardId }).lean();
+  const [saved] = await recentVaultCards(cardId);
   res.json({ success: true, data: saved });
 }
 
 // Cards come with their latest 6 changes: 5 to show, and a 6th that means "there is more"
-const recentVaultCards = filter => VaultCard.find(filter, { history: { $slice: -6 } });
+const recentVaultCards = cardId => VaultCard.aggregate([
+  { $match: cardId ? { _id: new mongoose.Types.ObjectId(cardId) } : {} },
+  { $sort: { createdAt: -1 } },
+  { $set: { history: { $ifNull: ['$history', []] } } },
+  { $set: { historyCount: { $size: '$history' }, history: { $slice: ['$history', -6] } } }
+]);
 
 app.get('/api/vault/cards', async (req, res) => {
   try {
-    const cards = await recentVaultCards({}).sort({ createdAt: -1 }).lean();
+    const cards = await recentVaultCards();
     res.json({ success: true, data: cards });
   } catch (error) {
     console.error('Error fetching vault cards:', error);
@@ -950,7 +955,7 @@ app.patch('/api/vault/cards/:id/adjust', async (req, res) => {
     if (status === 'refused') {
       return res.status(400).json({ success: false, message: `Insufficient balance in ${card.name} (₹${card.balance})` });
     }
-    const [saved] = await recentVaultCards({ _id: req.params.id }).lean();
+    const [saved] = await recentVaultCards(req.params.id);
     res.json({ success: true, data: saved });
   } catch (error) {
     console.error('Error adjusting vault card:', error);
@@ -981,7 +986,7 @@ app.put('/api/vault/cards/:id', async (req, res) => {
       });
     }
 
-    const [updated] = await recentVaultCards({ _id: req.params.id }).lean();
+    const [updated] = await recentVaultCards(req.params.id);
     if (!updated) {
       return res.status(404).json({ success: false, message: 'Card not found' });
     }

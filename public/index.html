@@ -436,23 +436,15 @@
       <!-- ================= SEPARATE PAGE: SAVINGS VAULT (INDIVIDUAL CARDS) ================= -->
       <section id="view-vault" class="app-view">
 
-        <div class="ledgers-top-bar">
-          <button type="button" class="ledgers-back-btn" onclick="switchTab('balance')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Home</span>
+        <div class="vault-title-bar">
+          <button type="button" class="vault-back-btn" onclick="switchTab('balance')" aria-label="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openVaultCardModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>New Card</span>
-          </button>
+          <h2 class="vault-title">Savings Vault</h2>
+          <span class="vault-title-hint">Not in main balance</span>
         </div>
 
-        <div class="vault-page-header mt-2">
-          <h2 class="section-title">Savings Vault</h2>
-          <span class="ledgers-isolated-pill">Not in main balance</span>
-        </div>
-
-        <div id="vault-cards-list" class="vault-cards-grid mt-3">
+        <div id="vault-cards-list" class="vault-cards-grid">
           <!-- Populated via JS: Individual cards per topic/person -->
         </div>
 
@@ -461,16 +453,16 @@
       <!-- ================= SEPARATE PAGE: FULL HISTORY OF ONE VAULT CARD ================= -->
       <section id="view-vault-history" class="app-view">
 
-        <div class="ledgers-top-bar">
-          <button type="button" class="ledgers-back-btn" onclick="switchTab('vault')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Savings Vault</span>
+        <div class="vault-title-bar">
+          <button type="button" class="vault-back-btn" onclick="switchTab('vault')" aria-label="Back to Savings Vault">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="ledgers-isolated-pill">Not in main balance</span>
+          <h2 class="vault-title">Savings Vault</h2>
+          <span class="vault-title-hint">Not in main balance</span>
         </div>
 
-        <div class="vault-item-card mt-2">
-          <span id="vault-history-name" class="vault-item-name"></span>
+        <div class="vault-item-card">
+          <div id="vault-history-head" class="vault-item-top"></div>
           <div id="vault-history-balance" class="vault-item-amount">₹0</div>
           <ul id="vault-history-list" class="vault-history-list">
             <!-- Populated via JS -->
