@@ -185,60 +185,41 @@
           </div>
         </div>
 
-        <!-- 🌟 FOCUSED BIG WINDOW: "MONEY LEFT" / "TOTAL BALANCE" 🌟 -->
-        <div class="focused-hero-card">
-          <div class="hero-seg-switch">
-            <button type="button" id="seg-btn-month" class="hero-seg-btn active" onclick="setBalanceMode('month')">This month</button>
-            <button type="button" id="seg-btn-total" class="hero-seg-btn" onclick="setBalanceMode('total')">Total</button>
-          </div>
-
-          <div class="hero-card-tag-row">
-            <span class="hero-card-tag" id="hero-card-tag">MONEY LEFT · OCTOBER</span>
-          </div>
-
-          <div class="hero-amount-wrap">
-            <div class="hero-amount-group">
-              <h1 id="hero-balance-val" class="hero-balance-amount">₹0</h1>
+        <!-- Balance: the one thing to see first -->
+        <div class="balance-card">
+          <div class="balance-card-top">
+            <span class="balance-card-label" id="hero-card-tag">Money left</span>
+            <div class="balance-switch">
+              <button type="button" id="seg-btn-month" class="active" onclick="setBalanceMode('month')" aria-label="This month">Month</button>
+              <button type="button" id="seg-btn-total" onclick="setBalanceMode('total')">Total</button>
             </div>
           </div>
-
-          <!-- Carryover from previous months indicator (shown only in Total mode) -->
-          <div id="hero-carryover-note" class="hero-carryover-note hidden">
-            <span id="hero-carryover-text">Includes ₹0 saved from previous months</span>
+          <h1 id="hero-balance-val" class="balance-card-amount">₹0</h1>
+          <!-- Money from earlier months (shown only in Total mode) -->
+          <p id="hero-carryover-note" class="balance-card-note hidden"></p>
+          <div class="balance-card-track">
+            <div id="hero-progress-fill" class="balance-card-fill" style="width: 0%;"></div>
           </div>
+          <p id="hero-spent-summary-text" class="balance-card-note">0% of income spent</p>
+        </div>
 
-          <!-- Progress Bar & Spend Metric -->
-          <div class="hero-progress-section">
-            <div class="hero-progress-track">
-              <div id="hero-progress-fill" class="hero-progress-fill" style="width: 0%;"></div>
-            </div>
-            <div class="hero-spend-summary-row">
-              <span id="hero-spent-summary-text" class="hero-spend-text">0% of income spent</span>
-            </div>
-          </div>
-
-          <!-- Dual Stat Boxes: Income In & Spent Out -->
-          <div class="hero-dual-grid">
-            <button type="button" class="hero-stat-card income-stat hero-stat-clickable" onclick="openIncomeEntriesModal()" title="Tap to view & edit income entries">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <span>INCOME IN</span>
-              </div>
-              <div id="hero-income-val" class="stat-amount">₹0</div>
-            </button>
-
-            <button type="button" class="hero-stat-card expense-stat hero-stat-clickable" onclick="switchTab('spending')" title="Tap to view spending">
-              <div class="stat-header">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/></svg>
-                <span>SPENT OUT</span>
-              </div>
-              <div id="hero-expense-val" class="stat-amount">₹0</div>
-            </button>
-          </div>
-
-          <!-- Safe Daily Spending Footnote -->
-          <div id="hero-daily-allowance-note" class="hero-footer-note">
-            That's about <span id="hero-daily-allowance-val" class="text-emerald">₹0</span> a day for the next <span id="hero-days-left-val">0</span> days.
+        <!-- Income, spent, and what can be spent per day -->
+        <div class="home-tiles">
+          <button type="button" class="home-tile" onclick="openIncomeEntriesModal()" title="Tap to view & edit income entries">
+            <span class="home-tile-icon is-in"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+            <small>Income</small>
+            <b id="hero-income-val">₹0</b>
+          </button>
+          <button type="button" class="home-tile" onclick="switchTab('spending')" title="Tap to view spending">
+            <span class="home-tile-icon is-out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+            <small>Spent</small>
+            <b id="hero-expense-val">₹0</b>
+          </button>
+          <div id="hero-daily-allowance-note" class="home-tile" title="What you can spend each day until the month ends">
+            <span class="home-tile-icon is-day"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg></span>
+            <small id="hero-days-left-val" class="home-tile-days">0 days</small>
+            <small>Per day</small>
+            <b id="hero-daily-allowance-val">₹0</b>
           </div>
         </div>
 

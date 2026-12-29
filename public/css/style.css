@@ -2772,31 +2772,126 @@ input[type="search"]::-webkit-search-decoration {
 .vault-entry-delete.hidden { display: none; }
 
 /* ================= REDESIGN: HOME, SWIPE ROWS, BUDGETS, DONUT ================= */
-.hero-seg-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--bg-card-sub);
-  border-radius: 999px;
-  padding: 4px;
-  margin-bottom: 16px;
+/* Home: balance card, then its figures as separate tiles */
+.balance-card {
+  margin-top: 8px;
+  padding: 20px 20px 22px;
+  background: linear-gradient(135deg, #0d2517, #1f7a46);
+  border-radius: 26px;
+  box-shadow: 0 14px 30px -16px #1f7a46;
+  color: #fff;
 }
-
-.hero-seg-btn {
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: 600 0.86rem var(--font-sans);
-  padding: 8px;
+.balance-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.balance-card-label {
+  min-width: 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.balance-switch {
+  flex: none;
+  display: flex;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
+}
+.balance-switch button {
+  min-height: 32px;
+  padding: 0 13px;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  font: 700 0.78rem var(--font-sans);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-
-.hero-seg-btn.active {
-  background: var(--color-emerald);
-  color: #06210c;
-  font-weight: 700;
+.balance-switch button.active {
+  background: #fff;
+  color: #14532d;
 }
+.balance-card-amount {
+  margin: 16px 0 14px;
+  font: 800 2.75rem/1.1 var(--font-sans);
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.balance-card-amount.is-long { font-size: 2.05rem; }
+.balance-card-amount.text-danger { color: #ffb8be; }
+.balance-card-note {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.balance-card-note.hidden { display: none; }
+.balance-card-track {
+  height: 6px;
+  margin: 12px 0 9px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.balance-card-fill {
+  height: 100%;
+  background: #8ff0b4;
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-tiles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.home-tile {
+  position: relative;
+  padding: 13px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  text-align: left;
+}
+button.home-tile { cursor: pointer; }
+button.home-tile:active { transform: scale(0.97); }
+.home-tile.hidden { display: none; }
+.home-tile small {
+  display: block;
+  margin-top: 9px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.home-tile .home-tile-days {
+  position: absolute;
+  top: 20px;
+  right: 11px;
+  margin: 0;
+}
+.home-tile b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+.home-tile b.is-long { font-size: 0.7rem; line-height: 1.75; letter-spacing: -0.5px; }
+.home-tile-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.home-tile-icon.is-in { background: var(--color-emerald-bg); color: var(--color-emerald); }
+.home-tile-icon.is-out { background: var(--color-rose-bg); color: var(--color-rose); }
+.home-tile-icon.is-day { background: rgba(91, 124, 240, 0.14); color: #5b7cf0; }
 
 .hero-carryover-note {
   font-size: 0.8rem;
@@ -3496,8 +3591,7 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-emerald);
 }
 
-:root[data-theme="light"] .fab-btn-corner,
-:root[data-theme="light"] .hero-seg-btn.active {
+:root[data-theme="light"] .fab-btn-corner {
   color: #ffffff;
 }
 

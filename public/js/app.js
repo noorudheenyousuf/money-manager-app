@@ -515,6 +515,12 @@ function renderHeader() {
 // 2. RENDER TAB 1: BALANCE (Photo 1 Reference)
 // ========================================================
 
+// Long amounts get smaller type so that they always fit in full
+function setAmountText(el, amount, maxChars) {
+  el.textContent = formatRupees(amount);
+  el.classList.toggle('is-long', el.textContent.length > maxChars);
+}
+
 function renderBalanceView() {
   const sum = state.summary || {
     totalIncome: 0,
@@ -548,24 +554,17 @@ function renderBalanceView() {
 
   const heroCardTag = document.getElementById('hero-card-tag');
   if (heroCardTag) {
-    heroCardTag.textContent = isTotal ? 'TOTAL MONEY IN HAND' : `MONEY LEFT · ${monthNameOnly.toUpperCase()}`;
+    heroCardTag.textContent = isTotal ? 'Total money in hand' : `Money left · ${monthNameOnly}`;
   }
 
   const heroBalanceEl = document.getElementById('hero-balance-val');
-  heroBalanceEl.textContent = formatRupees(displayBalance);
+  setAmountText(heroBalanceEl, displayBalance, 11);
   heroBalanceEl.classList.toggle('text-danger', displayBalance < 0);
 
   // Carryover Note (shown ONLY in Total mode)
   const carryoverNote = document.getElementById('hero-carryover-note');
-  const carryoverText = document.getElementById('hero-carryover-text');
-  if (carryoverNote && carryoverText) {
-    if (isTotal) {
-      carryoverNote.classList.remove('hidden');
-      carryoverText.textContent = `Includes ${formatRupees(prevBal)} saved from previous months`;
-    } else {
-      carryoverNote.classList.add('hidden');
-    }
-  }
+  carryoverNote.classList.toggle('hidden', !isTotal);
+  carryoverNote.textContent = `Includes ${formatRupees(prevBal)} saved from previous months`;
 
   // Progress Bar & Spend Summary follow the switch
   const fundsBase = isTotal ? (sum.totalIncome + prevBal) : sum.totalIncome;
@@ -574,19 +573,18 @@ function renderBalanceView() {
   document.getElementById('hero-spent-summary-text').textContent =
     `${spentPct}% of ${isTotal ? 'total funds' : 'income'} spent`;
 
-  // Dual Stat Cards (Income In / Spent Out)
-  document.getElementById('hero-income-val').textContent = formatRupees(sum.totalIncome);
-  document.getElementById('hero-expense-val').textContent = formatRupees(sum.totalExpense);
+  // Income / Spent
+  setAmountText(document.getElementById('hero-income-val'), sum.totalIncome, 9);
+  setAmountText(document.getElementById('hero-expense-val'), sum.totalExpense, 9);
 
   // Daily Allowance follows the switch
   const allowanceNote = document.getElementById('hero-daily-allowance-note');
-  if (sum.isCurrentMonth && sum.daysLeft > 0) {
-    allowanceNote.style.display = 'block';
+  const showAllowance = sum.isCurrentMonth && sum.daysLeft > 0;
+  allowanceNote.classList.toggle('hidden', !showAllowance);
+  if (showAllowance) {
     const dailyVal = displayBalance > 0 ? Math.round(displayBalance / sum.daysLeft) : 0;
-    document.getElementById('hero-daily-allowance-val').textContent = formatRupees(dailyVal);
-    document.getElementById('hero-days-left-val').textContent = sum.daysLeft;
-  } else {
-    allowanceNote.style.display = 'none';
+    setAmountText(document.getElementById('hero-daily-allowance-val'), dailyVal, 9);
+    document.getElementById('hero-days-left-val').textContent = `${sum.daysLeft} ${sum.daysLeft === 1 ? 'day' : 'days'}`;
   }
 
   // Welcome Income Prompt Banner
