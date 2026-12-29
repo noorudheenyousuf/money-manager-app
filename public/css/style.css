@@ -2290,7 +2290,7 @@ button.home-tile:active { transform: scale(0.97); }
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
-  padding: 11px 13px;
+  padding: 8px 13px 11px;
   border: 0;
   background: rgba(var(--tint), 0.2);
 }
@@ -2309,9 +2309,20 @@ button.home-tile:active { transform: scale(0.97); }
   background: rgb(var(--tint));
   color: #fff;
 }
+@media (max-width: 399px) {
+  .home-ledgers .home-tile-icon { width: 26px; height: 26px; border-radius: 8px; }
+  .home-ledgers .home-tile-icon svg { width: 15px; height: 15px; }
+}
+.home-ledgers b { font-size: min(1.06rem, 4.1vw); }
+/* At the bottom, centred in the part of the tile that the + button leaves free */
+#home-debts-total-sub {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: calc(100% - 45px);
+  margin-top: auto;
+}
 .home-ledgers i {
-  display: inline-block;
-  margin-right: 4px;
   padding: 3px 6px;
   border-radius: 8px;
   background: var(--color-emerald);

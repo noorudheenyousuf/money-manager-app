@@ -1596,7 +1596,7 @@ function renderHomeLedgerCards() {
     vaultSub.textContent = cnt > 0 ? `${cnt} ${cnt === 1 ? 'card' : 'cards'}` : 'No cards yet';
   }
   if (vaultAmt) {
-    vaultAmt.textContent = formatRupees(ls.vaultTotal || 0);
+    setAmountText(vaultAmt, ls.vaultTotal || 0, 11);
   }
   if (debtsSub) {
     const toGet = ls.totalToReceive || 0;
