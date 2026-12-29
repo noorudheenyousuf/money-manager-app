@@ -111,60 +111,51 @@
 
     <!-- Clean Top Header (Matching Reference Photos) -->
     <header class="app-header">
-      <div class="header-left">
-        <div class="header-brand" onclick="switchTab('balance')" title="CashFlow Home">
-          <svg class="header-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" aria-hidden="true">
-            <defs>
-              <linearGradient id="hdrSquircleBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#092218" />
-                <stop offset="50%" stop-color="#051710" />
-                <stop offset="100%" stop-color="#020c08" />
-              </linearGradient>
-              <linearGradient id="hdrNeonGreen" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#5ff493" />
-                <stop offset="40%" stop-color="#3de87c" />
-                <stop offset="100%" stop-color="#22d66c" />
-              </linearGradient>
-            </defs>
-            <rect x="16" y="16" width="992" height="992" rx="224" fill="url(#hdrSquircleBg)" stroke="rgba(61, 232, 124, 0.28)" stroke-width="18" />
-            <path d="M 280 304 L 328 304 L 328 666 L 744 666 L 744 714 L 280 714 Z" fill="url(#hdrNeonGreen)" />
-            <rect x="363" y="428" width="86" height="238" fill="url(#hdrNeonGreen)" />
-            <rect x="485" y="357" width="86" height="309" fill="url(#hdrNeonGreen)" />
-            <rect x="606" y="508" width="85" height="158" fill="url(#hdrNeonGreen)" />
-          </svg>
-          <div class="header-brand-text-wrap">
-            <span class="header-brand-name">CashFlow</span>
-            <!-- Shown only when saving to the server takes long -->
-            <span id="outbox-status" class="sync-status-pill is-saving hidden" role="status">Saving…</span>
-            <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
-              <span class="sync-dot"></span>Syncing
-            </span>
-          </div>
+      <button type="button" class="header-brand" onclick="switchTab('balance')" title="CashFlow Home" aria-label="CashFlow Home">
+        <svg class="header-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" aria-hidden="true">
+          <defs>
+            <linearGradient id="hdrSquircleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#092218" />
+              <stop offset="50%" stop-color="#051710" />
+              <stop offset="100%" stop-color="#020c08" />
+            </linearGradient>
+            <linearGradient id="hdrNeonGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#5ff493" />
+              <stop offset="40%" stop-color="#3de87c" />
+              <stop offset="100%" stop-color="#22d66c" />
+            </linearGradient>
+          </defs>
+          <rect x="16" y="16" width="992" height="992" rx="224" fill="url(#hdrSquircleBg)" stroke="rgba(61, 232, 124, 0.28)" stroke-width="18" />
+          <path d="M 280 304 L 328 304 L 328 666 L 744 666 L 744 714 L 280 714 Z" fill="url(#hdrNeonGreen)" />
+          <rect x="363" y="428" width="86" height="238" fill="url(#hdrNeonGreen)" />
+          <rect x="485" y="357" width="86" height="309" fill="url(#hdrNeonGreen)" />
+          <rect x="606" y="508" width="85" height="158" fill="url(#hdrNeonGreen)" />
+        </svg>
+      </button>
+
+      <div class="header-title">
+        <div class="header-app">
+          <span>CashFlow</span>
+          <!-- Shown only when saving to the server takes long -->
+          <span id="outbox-status" class="sync-status-pill is-saving hidden" role="status">Saving…</span>
+          <span id="sync-status-pill" class="sync-status-pill hidden" aria-live="polite">
+            <span class="sync-dot"></span>Syncing
+          </span>
+        </div>
+        <!-- The month list opens from anywhere on the month -->
+        <div class="header-month">
+          <span id="current-month-display"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          <select id="month-picker-select" class="month-picker-select" aria-label="Month" title="Change month"></select>
         </div>
       </div>
 
-      <div class="header-right">
-        <!-- Month Navigator Pill -->
-        <div class="month-pill">
-          <button id="prev-month-btn" class="pill-arrow-btn" title="Previous Month">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <div class="pill-month-text-wrap">
-            <span id="current-month-display" class="pill-month-text">Oct 26</span>
-            <select id="month-picker-select" class="month-picker-select" title="Jump to month"></select>
-          </div>
-          <button id="next-month-btn" class="pill-arrow-btn" title="Next Month">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        </div>
-
+      <div class="header-actions">
         <!-- Theme Toggle Button (always a sun) -->
-        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" title="Switch Light / Dark mode" aria-label="Toggle Light or Dark mode">
+        <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch Light / Dark mode" aria-label="Toggle Light or Dark mode">
           <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
-
-        <!-- User Profile Avatar -->
-        <button type="button" class="user-avatar" onclick="openProfileModal()" title="Profile & Settings">
+        <button type="button" onclick="openProfileModal()" title="Profile &amp; Settings" aria-label="Profile and Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
       </div>
@@ -203,36 +194,20 @@
           <p id="hero-spent-summary-text" class="balance-card-note">0% of income spent</p>
         </div>
 
-        <!-- Income, spent, and what can be spent per day -->
+        <!-- Income and spent open their own entries -->
         <div class="home-tiles">
-          <button type="button" class="home-tile" onclick="openIncomeEntriesModal()" title="Tap to view & edit income entries">
+          <button type="button" class="home-tile" onclick="openEntriesModal('income')" title="Show income entries">
             <span class="home-tile-icon is-in"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
-            <small>Income</small>
-            <b id="hero-income-val">₹0</b>
+            <span><small>Income</small><b id="hero-income-val">₹0</b></span>
           </button>
-          <button type="button" class="home-tile" onclick="switchTab('spending')" title="Tap to view spending">
+          <button type="button" class="home-tile" onclick="openEntriesModal('expense')" title="Show spent entries">
             <span class="home-tile-icon is-out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
-            <small>Spent</small>
-            <b id="hero-expense-val">₹0</b>
+            <span><small>Spent</small><b id="hero-expense-val">₹0</b></span>
           </button>
-          <div id="hero-daily-allowance-note" class="home-tile" title="What you can spend each day until the month ends">
-            <span class="home-tile-icon is-day"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg></span>
-            <small id="hero-days-left-val" class="home-tile-days">0 days</small>
-            <small>Per day</small>
-            <b id="hero-daily-allowance-val">₹0</b>
-          </div>
         </div>
-
-        <!-- Recent Activity Section -->
-        <div class="activity-section-card mt-3">
-          <div class="activity-header">
-            <h3 class="section-title">Recent activity</h3>
-            <button type="button" class="see-all-link" onclick="switchTab('spending')">See all</button>
-          </div>
-          <div id="recent-activity-list" class="swipe-list-group">
-            <!-- Populated via JS -->
-          </div>
-          <div id="recent-activity-hint" class="swipe-hint-text">Tap to edit · swipe left to delete</div>
+        <div id="hero-daily-allowance-note" class="home-tile home-daily">
+          <span class="home-tile-icon is-day"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg></span>
+          <p>You can spend <b><span id="hero-daily-allowance-val">₹0</span> per day</b><small>for the next <span id="hero-days-left-val">0 days</span></small></p>
         </div>
 
         <!-- Where It Went Preview Section -->
@@ -285,40 +260,38 @@
 
       </section>
 
-      <!-- ================= TAB 2: SPENDING (Matching Reference Photo 2) ================= -->
+      <!-- ================= TAB 2: ENTRIES (income and spent together) ================= -->
       <section id="view-spending" class="app-view">
-        
-        <!-- FOCUSED BIG WINDOW: TOTAL SPENT -->
-        <div class="focused-hero-card">
-          <div class="hero-card-header-row">
-            <span class="hero-card-tag" id="spending-header-tag">TOTAL SPENT · OCTOBER 2026</span>
-            <span id="spending-entries-count" class="entries-badge">0 entries</span>
-          </div>
 
-          <div class="hero-amount-row mt-1">
-            <h1 id="spending-total-val" class="hero-balance-amount">₹0</h1>
+        <div class="balance-card">
+          <div class="balance-card-top">
+            <span class="balance-card-label" id="spending-header-tag">Entries</span>
+            <span class="balance-card-label" id="spending-entries-count">0 entries</span>
           </div>
+          <div class="entries-totals">
+            <div><span class="balance-card-note">Income</span><b id="entries-income-val">₹0</b></div>
+            <div><span class="balance-card-note">Spent</span><b id="spending-total-val">₹0</b></div>
+          </div>
+        </div>
 
-          <!-- Search Input Inside Big Window -->
-          <div class="spending-search-wrap mt-3">
-            <svg class="spending-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" enterkeyhint="search" autocomplete="off" id="tx-search-input" placeholder="Search a note, category or amount" class="spending-search-input">
-            <button id="tx-search-clear" class="search-clear-btn hidden" onclick="clearSearch()">✕</button>
-          </div>
+        <div class="spending-search-wrap">
+          <svg class="spending-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" enterkeyhint="search" autocomplete="off" id="tx-search-input" placeholder="Search a note, category or amount" class="spending-search-input">
+          <button id="tx-search-clear" class="search-clear-btn hidden" onclick="clearSearch()">✕</button>
+        </div>
 
-          <!-- Category Filter Pills -->
-          <div id="spending-category-chips" class="spending-chips-row mt-2">
-            <button class="chip-pill active" onclick="setTxCategoryFilter('all')">All</button>
-            <!-- Generated dynamically -->
-          </div>
+        <!-- Category Filter Pills -->
+        <div id="spending-category-chips" class="spending-chips-row">
+          <button class="chip-pill active" onclick="setTxCategoryFilter('all')">All</button>
+          <!-- Generated dynamically -->
         </div>
 
         <!-- Grouped Transactions List by Date -->
-        <div id="spending-grouped-list" class="spending-grouped-container mt-3">
+        <div id="spending-grouped-list" class="entries-list entries-card">
           <!-- Populated by JS -->
         </div>
 
-        <div id="spending-swipe-hint" class="swipe-hint-text">Tap an entry to edit · swipe left to delete</div>
+        <div id="spending-swipe-hint" class="swipe-hint-text">Tap an entry to edit or delete it</div>
 
         <!-- Footnote text -->
         <div class="spending-footer-note">
@@ -330,59 +303,36 @@
       <!-- ================= TAB 3: BUDGETS & CATEGORIES ================= -->
       <section id="view-budgets" class="app-view">
 
-        <!-- FOCUSED BIG WINDOW: MONTHLY BUDGET OVERVIEW -->
-        <div class="focused-hero-card" id="budgets-top-card">
-          <div class="hero-card-header-row">
-            <span class="hero-card-tag" id="budgets-header-tag">MONTHLY BUDGETS · OCTOBER 2026</span>
+        <div class="balance-card">
+          <div class="balance-card-top">
+            <span class="balance-card-label" id="budgets-header-tag">Budget left</span>
           </div>
-
-          <div class="budgets-hero-stack">
-            <h1 id="budgets-total-val" class="hero-balance-amount">₹0 left</h1>
-            <span id="budgets-spent-summary-text" class="hero-balance-sub">₹0 spent of ₹0 budgeted · 0%</span>
+          <h1 id="budgets-total-val" class="balance-card-amount">₹0</h1>
+          <div class="balance-card-track">
+            <div id="budgets-progress-fill" class="balance-card-fill" style="width: 0%;"></div>
           </div>
-
-          <!-- Overall Budget Progress Bar -->
-          <div class="hero-progress-section">
-            <div class="hero-progress-track">
-              <div id="budgets-progress-fill" class="hero-progress-fill" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <div id="budgets-unbudgeted-note" class="budgets-unbudgeted-note hidden">
-            Not counted: ₹0 spent in categories with no budget.
-          </div>
+          <p id="budgets-spent-summary-text" class="balance-card-note"></p>
         </div>
 
-        <!-- Pace Legend -->
-        <div id="budgets-pace-legend" class="budgets-pace-legend mt-3">
-          │ marks today’s pace · 0% of the month is gone
-        </div>
-
-        <!-- Grouped Category Budgets Body -->
-        <div id="budgets-body" class="budgets-body">
-          <!-- Populated dynamically via JS: Over budget, On track, No budget spent, Not used yet, No budget set -->
-        </div>
+        <!-- Only categories that have a budget -->
+        <div id="budgets-body" class="budget-tiles"></div>
 
       </section>
 
       <!-- ================= TAB 4: SUMMARY (Matching Reference) ================= -->
       <section id="view-summary" class="app-view">
         
-        <!-- "Where the money went" DARK DONUT + MERGED BREAKDOWN CARD -->
-        <div class="activity-section-card" id="summary-donut-card">
-          <div class="activity-header">
-            <h3 class="section-title">Where the money went</h3>
-            <span id="chart-white-subtitle" class="entries-badge">0 categories</span>
+        <!-- Total spent, with its share by category. Tapping a slice or a row picks it -->
+        <div class="balance-card summary-card">
+          <div>
+            <p id="donut-center-lbl" class="balance-card-label">Total spent</p>
+            <h1 id="donut-center-amt" class="balance-card-amount">₹0</h1>
+            <p id="chart-white-subtitle" class="balance-card-note"></p>
           </div>
+          <svg viewBox="0 0 160 160" id="summary-donut-svg" class="donut-svg"></svg>
+        </div>
 
-          <div class="donut-chart-wrap">
-            <svg viewBox="0 0 160 160" id="summary-donut-svg" class="donut-svg"></svg>
-            <div class="donut-center">
-              <b id="donut-center-amt">₹0</b>
-              <span id="donut-center-lbl">spent in total</span>
-            </div>
-          </div>
-
+        <div class="activity-section-card mt-3" id="summary-donut-card">
           <div id="summary-category-breakdown-list" class="summary-merged-list">
             <!-- Populated via JS -->
           </div>
@@ -525,11 +475,10 @@
     <div id="fab-wrap" class="fab-wrap">
       <button type="button" id="main-fab-btn" class="fab-btn-corner" onclick="handleFabClick()" aria-label="Quick Add" title="Quick Add">
         <svg id="fab-plus-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span id="fab-label" class="fab-label">Category</span>
       </button>
     </div>
 
-    <!-- FAB Quick Actions 2-Card Sheet (Home & Summary: Spent/Income, Lend & Borrow: Lend/Borrow) -->
+    <!-- FAB Quick Actions 2-Card Sheet (Spent/Income, Lend/Borrow, or Set Budget/New Category) -->
     <div id="fab-menu" class="fab-menu-sheet hidden">
       <div class="fab-backdrop" onclick="closeFabMenu()"></div>
       <div id="fab-options-tx" class="fab-options">
@@ -552,9 +501,19 @@
           <span>Borrow</span>
         </button>
       </div>
+      <div id="fab-options-budget" class="fab-options hidden">
+        <button type="button" class="fab-option-btn fab-income" onclick="closeFabMenu(); openBudgetPicker()">
+          <div class="fab-icon-bubble">₹</div>
+          <span>Set Budget</span>
+        </button>
+        <button type="button" class="fab-option-btn fab-income" onclick="closeFabMenu(); openCategoryModal('expense')">
+          <div class="fab-icon-bubble">+</div>
+          <span>New Category</span>
+        </button>
+      </div>
     </div>
 
-    <!-- BOTTOM APP NAVIGATION BAR (Balance, Spending, Summary) -->
+    <!-- BOTTOM APP NAVIGATION BAR (Balance, Entries, Budgets, Summary) -->
     <nav class="bottom-nav">
       <!-- 1. Balance Tab -->
       <button class="nav-item active" data-tab="balance" onclick="switchTab('balance')">
@@ -564,12 +523,12 @@
         <span>Balance</span>
       </button>
 
-      <!-- 2. Spending Tab -->
+      <!-- 2. Entries Tab -->
       <button class="nav-item" data-tab="spending" onclick="switchTab('spending')">
         <div class="nav-icon-wrap">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
         </div>
-        <span>Spending</span>
+        <span>Entries</span>
       </button>
 
       <!-- 3. Budgets Tab -->
@@ -590,6 +549,22 @@
     </nav>
 
   </div> <!-- End App Container -->
+
+  <!-- ================= INCOME OR SPENT ENTRIES (stays open under the edit and delete sheets) ================= -->
+  <div id="entries-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="entries-modal-title" class="modal-title"></h3>
+          <p id="entries-modal-sub" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeEntriesModal()" aria-label="Close">✕</button>
+      </div>
+      <p id="entries-modal-total" class="entries-modal-total">₹0</p>
+      <div id="entries-modal-list" class="entries-list"></div>
+      <button type="button" id="entries-modal-add" class="entries-modal-add"></button>
+    </div>
+  </div>
 
   <!-- ================= ADD / EDIT TRANSACTION MODAL ================= -->
   <div id="tx-modal" class="modal-backdrop hidden">
@@ -665,35 +640,22 @@
           <button type="button" class="btn btn-secondary" onclick="closeTxModal()">Cancel</button>
           <button type="submit" id="form-submit-btn" class="btn btn-primary">Save Expense</button>
         </div>
+        <button type="button" id="form-delete-btn" class="vault-entry-delete hidden" onclick="deleteEditedTx()">Delete this entry</button>
       </form>
     </div>
   </div>
 
-  <!-- ================= INCOME & SALARY ENTRIES MODAL ================= -->
-  <div id="income-entries-modal" class="modal-backdrop hidden">
-    <div class="modal-dialog">
+  <!-- ================= PICK A CATEGORY TO BUDGET ================= -->
+  <div id="budget-picker-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog tx-modal-dialog">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Income & Salary Entries</h3>
-          <p class="modal-subtitle" id="income-modal-month-sub" style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;">October 2026</p>
+          <h3 class="modal-title">Set Budget</h3>
+          <p class="modal-subtitle">Pick a category</p>
         </div>
-        <button class="modal-close-btn" onclick="closeIncomeEntriesModal()">✕</button>
+        <button type="button" class="modal-close-btn" onclick="closeBudgetPicker()" aria-label="Close">✕</button>
       </div>
-
-      <div class="income-total-card mb-3">
-        <span class="income-total-label">TOTAL MONTHLY INCOME</span>
-        <span id="income-modal-total-val" class="income-total-val text-emerald">₹0</span>
-      </div>
-
-      <!-- Income Entries List -->
-      <div id="income-modal-list" class="activity-list mb-3">
-        <!-- Populated dynamically via JS -->
-      </div>
-
-      <div class="modal-footer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <button type="button" class="btn btn-secondary" onclick="closeIncomeEntriesModal()">Close</button>
-        <button type="button" class="btn btn-primary" onclick="closeIncomeEntriesModal(); openAddModal('income')">+ Add Income</button>
-      </div>
+      <div id="budget-picker-grid" class="category-tile-grid"></div>
     </div>
   </div>
 
@@ -713,6 +675,9 @@
 
       <form id="budget-form" autocomplete="off" onsubmit="handleBudgetSubmit(event)">
         <input type="hidden" id="budget-form-category" value="">
+
+        <!-- How an existing budget is doing -->
+        <div id="budget-modal-stats" class="budget-stats"></div>
 
         <div class="form-group amount-group">
           <label class="form-label" for="budget-form-amount">MONTHLY BUDGET LIMIT</label>
