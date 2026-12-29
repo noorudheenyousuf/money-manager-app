@@ -69,7 +69,6 @@ const state = {
   debtFilter: 'pending', // 'pending' | 'lent' | 'borrowed' | 'settled'
   debtModalType: 'lent',
   selectedDonutIndex: -1,
-  fabMorphTimer: null,
   activeTab: 'balance', // 'balance' | 'spending' | 'budgets' | 'summary' | 'vault' | 'debts'
   filterCategory: 'all',
   searchQuery: '',
@@ -97,16 +96,12 @@ function formatRupees(amount) {
   return '₹' + num.toLocaleString('en-IN');
 }
 
-function getMonthYearFormatted(myStr, format = 'long') {
+function getMonthYearFormatted(myStr, options = { month: 'long', year: 'numeric' }) {
   const [y, m] = (myStr || state.currentMonth).split('-');
-  const d = new Date(parseInt(y), parseInt(m) - 1, 1);
-  if (format === 'short') {
-    const monthShort = d.toLocaleDateString('en-IN', { month: 'short' });
-    const yearShort = String(d.getFullYear()).slice(-2);
-    return `${monthShort} ${yearShort}`;
-  }
-  return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  return new Date(parseInt(y), parseInt(m) - 1, 1).toLocaleDateString('en-IN', options);
 }
+
+const getMonthName = () => getMonthYearFormatted(state.currentMonth, { month: 'long' });
 
 function getCategories(type = 'expense') {
   const defaults = (CATEGORIES[type] || CATEGORIES.expense).map(c => ({
@@ -387,13 +382,7 @@ function renderAllViews() {
   renderSummaryView();
   renderHomeLedgerCards();
 
-  const incomeModal = document.getElementById('income-entries-modal');
-  if (incomeModal && !incomeModal.classList.contains('hidden')) {
-    renderIncomeModalList();
-    const sum = state.summary || { totalIncome: 0 };
-    const totalVal = document.getElementById('income-modal-total-val');
-    if (totalVal) totalVal.textContent = formatRupees(sum.totalIncome);
-  }
+  if (isModalOpen('entries-modal')) renderEntriesModal();
 }
 
 async function refreshAllData() {
@@ -493,22 +482,31 @@ async function fetchTransactions() {
 // ========================================================
 
 function renderHeader() {
-  const monthShort = getMonthYearFormatted(state.currentMonth, 'short');
+  document.getElementById('current-month-display').textContent = getMonthYearFormatted(state.currentMonth);
 
-  // Month Navigator Pill `< Oct 26 >`
-  document.getElementById('current-month-display').textContent = monthShort;
-
-  // Month dropdown options
-  const select = document.getElementById('month-picker-select');
-  if (select) {
-    if (!state.availableMonths.includes(state.currentMonth)) {
-      state.availableMonths.unshift(state.currentMonth);
-    }
-    select.innerHTML = state.availableMonths.map(my => {
-      const label = getMonthYearFormatted(my, 'long');
-      return `<option value="${my}" ${my === state.currentMonth ? 'selected' : ''}>${label}</option>`;
-    }).join('');
+  if (!state.availableMonths.includes(state.currentMonth)) {
+    state.availableMonths.unshift(state.currentMonth);
   }
+  document.getElementById('month-picker-select').innerHTML = getSelectableMonths().map(my =>
+    `<option value="${my}" ${my === state.currentMonth ? 'selected' : ''}>${getMonthYearFormatted(my)}</option>`
+  ).join('');
+}
+
+// Every month from the first one used (at least a year back) to next month, newest first
+function getSelectableMonths() {
+  const now = getCurrentMonthStr();
+  const known = [...state.availableMonths].sort();
+  const first = [known[0], shiftMonth(now, -12)].sort()[0];
+  const last = [known[known.length - 1], shiftMonth(now, 1)].sort()[1];
+  const months = [];
+  for (let my = last; my >= first; my = shiftMonth(my, -1)) months.push(my);
+  return months;
+}
+
+function shiftMonth(myStr, delta) {
+  const [y, m] = myStr.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 // ========================================================
@@ -535,10 +533,6 @@ function renderBalanceView() {
     isCurrentMonth: true
   };
 
-  const monthNameOnly = (() => {
-    const [y, m] = (state.currentMonth || getCurrentMonthStr()).split('-');
-    return new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1).toLocaleDateString('en-IN', { month: 'long' });
-  })();
   const isTotal = state.balanceMode === 'total';
   const prevBal = sum.previousBalance || 0;
   const totalInHand = sum.cumulativeBalance !== undefined
@@ -554,7 +548,7 @@ function renderBalanceView() {
 
   const heroCardTag = document.getElementById('hero-card-tag');
   if (heroCardTag) {
-    heroCardTag.textContent = isTotal ? 'Total money in hand' : `Money left · ${monthNameOnly}`;
+    heroCardTag.textContent = isTotal ? 'Total money in hand' : `Money left · ${getMonthName()}`;
   }
 
   const heroBalanceEl = document.getElementById('hero-balance-val');
@@ -574,8 +568,8 @@ function renderBalanceView() {
     `${spentPct}% of ${isTotal ? 'total funds' : 'income'} spent`;
 
   // Income / Spent
-  setAmountText(document.getElementById('hero-income-val'), sum.totalIncome, 9);
-  setAmountText(document.getElementById('hero-expense-val'), sum.totalExpense, 9);
+  setAmountText(document.getElementById('hero-income-val'), sum.totalIncome, 10);
+  setAmountText(document.getElementById('hero-expense-val'), sum.totalExpense, 10);
 
   // Daily Allowance follows the switch
   const allowanceNote = document.getElementById('hero-daily-allowance-note');
@@ -583,7 +577,7 @@ function renderBalanceView() {
   allowanceNote.classList.toggle('hidden', !showAllowance);
   if (showAllowance) {
     const dailyVal = displayBalance > 0 ? Math.round(displayBalance / sum.daysLeft) : 0;
-    setAmountText(document.getElementById('hero-daily-allowance-val'), dailyVal, 9);
+    document.getElementById('hero-daily-allowance-val').textContent = formatRupees(dailyVal);
     document.getElementById('hero-days-left-val').textContent = `${sum.daysLeft} ${sum.daysLeft === 1 ? 'day' : 'days'}`;
   }
 
@@ -593,7 +587,6 @@ function renderBalanceView() {
     banner.classList.toggle('hidden', sum.totalIncome !== 0);
   }
 
-  renderRecentActivityList();
   renderWhereItWentPreview(sum);
 }
 
@@ -604,57 +597,6 @@ function setBalanceMode(mode) {
   renderBalanceView();
 }
 window.setBalanceMode = setBalanceMode;
-
-function toggleBalanceMode(event) {
-  if (event) {
-    event.stopPropagation();
-    event.preventDefault();
-  }
-  setBalanceMode(state.balanceMode === 'month' ? 'total' : 'month');
-}
-window.toggleBalanceMode = toggleBalanceMode;
-
-function renderRecentActivityList() {
-  const container = document.getElementById('recent-activity-list');
-  const hintEl = document.getElementById('recent-activity-hint');
-  if (!container) return;
-
-  if (!state.transactions || state.transactions.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 18px 0; color: var(--text-dim); font-size: 0.85rem;">
-        No activity yet for this month. Tap <b>+</b> below to add.
-      </div>
-    `;
-    if (hintEl) hintEl.style.display = 'none';
-    return;
-  }
-
-  if (hintEl) hintEl.style.display = '';
-  const topRecent = state.transactions.slice(0, 3);
-  container.innerHTML = topRecent.map(t => {
-    const isIncome = t.type === 'income';
-    const icon = getCategoryIcon(t.type, t.category);
-    const title = t.notes || t.category;
-    const sub = `${t.category} · ${formatDateDisplay(t.date)}`;
-    const amountStr = `${isIncome ? '+' : '−'}${formatRupees(t.amount)}`;
-
-    return `
-      <div class="swipe-wrap">
-        <button type="button" class="swipe-del-btn" data-swipe-del="${t._id}">Delete</button>
-        <div class="swipe-row-inner" data-swipe-id="${t._id}">
-          <div class="activity-item-left">
-            <div class="activity-icon-bubble">${icon}</div>
-            <div class="activity-item-info">
-              <span class="activity-item-title">${escapeHtml(title)}</span>
-              <span class="activity-item-sub">${escapeHtml(sub)}</span>
-            </div>
-          </div>
-          <span class="activity-item-amount ${isIncome ? 'income' : 'expense'}">${amountStr}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
 
 function renderWhereItWentPreview(sum) {
   const container = document.getElementById('where-it-went-preview');
@@ -696,159 +638,108 @@ function renderWhereItWentPreview(sum) {
 }
 
 // ========================================================
-// 3. RENDER TAB 2: SPENDING (Photo 2 Reference)
+// 3. RENDER TAB 2: ENTRIES (income and spent together)
 // ========================================================
 
-function renderSpendingView() {
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
-  document.getElementById('spending-header-tag').textContent = `TOTAL SPENT · ${monthLong}`;
+const sumAmounts = list => list.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+const countEntries = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 
-  const expenseTxList = state.transactions.filter(t => t.type === 'expense');
-
-  // Render Filter Chips with counts
-  renderSpendingCategoryChips(expenseTxList);
-
-  // Filter & update live total + day totals
-  renderGroupedSpendingList(expenseTxList);
+// The same row everywhere: tap to edit or delete, or swipe left to delete
+function entryRow(t, withDay) {
+  const isOut = t.type === 'expense';
+  return `
+    <div class="swipe-wrap">
+      <button type="button" class="swipe-del-btn" data-swipe-del="${t._id}">Delete</button>
+      <div class="swipe-row-inner" data-swipe-id="${t._id}">
+        <span class="vault-dot ${isOut ? 'is-out' : ''}">${getCategoryIcon(t.type, t.category)}</span>
+        <span class="vault-item-label">
+          <b>${escapeHtml(t.notes || t.category)}</b>
+          <small>${escapeHtml(t.category)}${withDay ? ` · ${formatDateDisplay(t.date)}` : ''}</small>
+        </span>
+        <span class="entry-amount ${isOut ? 'is-out' : ''}">${isOut ? '−' : '+'}${formatRupees(t.amount)}</span>
+      </div>
+    </div>
+  `;
 }
 
-function renderSpendingCategoryChips(expenseList) {
-  const container = document.getElementById('spending-category-chips');
-  if (!container) return;
+// Filters are 'all', a type ('income'), or a type and category ('income:Salary')
+const entryFilterKey = t => `${t.type}:${t.category}`;
+const matchesEntryFilter = (t, key) => key === 'all' || key === t.type || key === entryFilterKey(t);
 
-  const counts = {};
-  expenseList.forEach(t => {
-    counts[t.category] = (counts[t.category] || 0) + 1;
+function renderSpendingView() {
+  const all = state.transactions;
+  // The chosen category may have no entries left, or none in this month
+  if (!all.some(t => matchesEntryFilter(t, state.filterCategory))) state.filterCategory = 'all';
+
+  renderEntryChips(all);
+
+  const q = state.searchQuery.trim().toLowerCase();
+  const shown = all.filter(t => matchesEntryFilter(t, state.filterCategory) && (
+    !q ||
+    (t.notes || '').toLowerCase().includes(q) ||
+    t.category.toLowerCase().includes(q) ||
+    String(t.amount).includes(q)
+  ));
+
+  // Without a filter the month's own totals are used: they count every entry, not only the listed ones
+  const isWholeMonth = !q && state.filterCategory === 'all' && state.summary;
+  const income = isWholeMonth ? state.summary.totalIncome : sumAmounts(shown.filter(t => t.type === 'income'));
+  const spent = isWholeMonth ? state.summary.totalExpense : sumAmounts(shown.filter(t => t.type === 'expense'));
+
+  document.getElementById('spending-header-tag').textContent = `Entries · ${getMonthName()}`;
+  document.getElementById('spending-entries-count').textContent = countEntries(shown.length);
+  setAmountText(document.getElementById('entries-income-val'), income, 9);
+  setAmountText(document.getElementById('spending-total-val'), spent, 9);
+
+  document.getElementById('spending-swipe-hint').classList.toggle('hidden', shown.length === 0);
+  document.getElementById('spending-grouped-list').innerHTML = shown.length
+    ? entriesByDay(shown)
+    : `<p class="entries-empty">${all.length ? 'No entries match.' : 'No entries this month. Tap + to add one.'}</p>`;
+}
+
+function entriesByDay(list) {
+  const days = new Map();
+  list.forEach(t => {
+    const day = formatDateDisplay(t.date);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(t);
   });
 
-  let html = `
-    <button type="button" class="chip-pill ${state.filterCategory === 'all' ? 'active' : ''}" 
-            onclick="setTxCategoryFilter('all')">
-      All <small style="opacity:0.7;margin-left:3px;">${expenseList.length}</small>
+  return [...days].map(([day, items]) => {
+    const net = roundMoney(sumAmounts(items.filter(t => t.type === 'income')) - sumAmounts(items.filter(t => t.type === 'expense')));
+    return `
+      <div class="entries-day"><span>${day}</span><span>${net < 0 ? '−' : '+'}${formatRupees(Math.abs(net))}</span></div>
+      ${items.map(t => entryRow(t)).join('')}
+    `;
+  }).join('');
+}
+
+function renderEntryChips(list) {
+  const counts = new Map();
+  ['expense', 'income'].forEach(type => list.filter(t => t.type === type).forEach(t => {
+    const key = entryFilterKey(t);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }));
+
+  const chip = (key, label, count) => `
+    <button type="button" class="chip-pill ${state.filterCategory === key ? 'active' : ''}" onclick="setTxCategoryFilter('${escapeHtml(key).replace(/'/g, "\\'")}')">
+      ${label}${count ? ` <small>${count}</small>` : ''}
     </button>
   `;
 
-  Object.keys(counts).forEach(cat => {
-    const icon = getCategoryIcon('expense', cat);
-    const isActive = state.filterCategory === cat;
-    const safeArg = escapeHtml(cat).replace(/'/g, "\\'");
-    html += `
-      <button type="button" class="chip-pill ${isActive ? 'active' : ''}" 
-              onclick="setTxCategoryFilter('${safeArg}')">
-        ${icon} ${escapeHtml(cat)} <small style="opacity:0.7;margin-left:3px;">${counts[cat]}</small>
-      </button>
-    `;
-  });
-
-  container.innerHTML = html;
+  document.getElementById('spending-category-chips').innerHTML =
+    chip('all', 'All') + chip('income', 'Income') + chip('expense', 'Spent') +
+    [...counts].map(([key, count]) => {
+      const [type, category] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+      return chip(key, `${getCategoryIcon(type, category)} ${escapeHtml(category)}`, count);
+    }).join('');
 }
 
-function setTxCategoryFilter(cat) {
-  state.filterCategory = cat;
+function setTxCategoryFilter(key) {
+  state.filterCategory = key;
   renderSpendingView();
 }
-
-function renderGroupedSpendingList(expenseList) {
-  const container = document.getElementById('spending-grouped-list');
-  const hintEl = document.getElementById('spending-swipe-hint');
-  if (!container) return;
-
-  // Apply Search & Category Filters
-  let filtered = expenseList;
-  if (state.filterCategory !== 'all') {
-    filtered = filtered.filter(t => t.category.toLowerCase() === state.filterCategory.toLowerCase());
-  }
-
-  if (state.searchQuery.trim()) {
-    const q = state.searchQuery.trim().toLowerCase();
-    filtered = filtered.filter(t =>
-      (t.notes || '').toLowerCase().includes(q) ||
-      t.category.toLowerCase().includes(q) ||
-      String(t.amount).includes(q)
-    );
-  }
-
-  // Update Total & Count based on active search + chip filter
-  const filteredTotal = filtered.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-  document.getElementById('spending-total-val').textContent = formatRupees(filteredTotal);
-  document.getElementById('spending-entries-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
-
-  if (filtered.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 0.88rem;">
-        No spending entries found for this criteria.
-      </div>
-    `;
-    if (hintEl) hintEl.style.display = 'none';
-    return;
-  }
-
-  if (hintEl) hintEl.style.display = '';
-
-  // Group by Date Heading (outside card)
-  const groups = {};
-  filtered.forEach(t => {
-    const groupKey = getDateGroupTitle(t.date);
-    if (!groups[groupKey]) {
-      groups[groupKey] = { title: groupKey, items: [], total: 0 };
-    }
-    groups[groupKey].items.push(t);
-    groups[groupKey].total += Number(t.amount) || 0;
-  });
-
-  let html = '';
-  Object.values(groups).forEach(g => {
-    html += `
-      <div class="day-group-wrap">
-        <div class="day-header-out">
-          <span>${g.title}</span>
-          <b>${formatRupees(g.total)}</b>
-        </div>
-        <div class="spending-group-card">
-    `;
-
-    g.items.forEach(t => {
-      const icon = getCategoryIcon('expense', t.category);
-      const title = t.notes || t.category;
-      const sub = t.category;
-
-      html += `
-        <div class="swipe-wrap">
-          <button type="button" class="swipe-del-btn" data-swipe-del="${t._id}">Delete</button>
-          <div class="swipe-row-inner" data-swipe-id="${t._id}">
-            <div class="activity-item-left">
-              <div class="activity-icon-bubble">${icon}</div>
-              <div class="activity-item-info">
-                <span class="activity-item-title">${escapeHtml(title)}</span>
-                <span class="activity-item-sub">${escapeHtml(sub)}</span>
-              </div>
-            </div>
-            <span class="activity-item-amount expense">−${formatRupees(t.amount)}</span>
-          </div>
-        </div>
-      `;
-    });
-
-    html += `
-        </div>
-      </div>
-    `;
-  });
-
-  container.innerHTML = html;
-}
-
-function getDateGroupTitle(dateStr) {
-  const d = new Date(dateStr);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  if (d.toDateString() === today.toDateString()) return 'TODAY';
-  if (d.toDateString() === yesterday.toDateString()) return 'YESTERDAY';
-
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
-}
+window.setTxCategoryFilter = setTxCategoryFilter;
 
 function formatDateDisplay(dateStr) {
   const d = new Date(dateStr);
@@ -900,23 +791,21 @@ function renderPieChartCard(sum) {
   const expenses = sum.categoryTotals?.expense || {};
   const entries = Object.entries(expenses).sort((a, b) => b[1] - a[1]);
   const totalExp = sum.totalExpense || 0;
-
-  const subtitleEl = document.getElementById('chart-white-subtitle');
-  if (subtitleEl) {
-    subtitleEl.textContent = `${entries.length} ${entries.length === 1 ? 'category' : 'categories'}`;
-  }
+  const expenseList = state.transactions.filter(t => t.type === 'expense');
 
   const donutSvg = document.getElementById('summary-donut-svg');
   const centerAmt = document.getElementById('donut-center-amt');
   const centerLbl = document.getElementById('donut-center-lbl');
+  const subtitleEl = document.getElementById('chart-white-subtitle');
   const listContainer = document.getElementById('summary-category-breakdown-list');
   if (!donutSvg || !listContainer) return;
 
   if (entries.length === 0 || totalExp === 0) {
     state.selectedDonutIndex = -1;
-    donutSvg.innerHTML = `<circle cx="80" cy="80" r="60" stroke="#18201c" />`;
-    if (centerAmt) centerAmt.textContent = '₹0';
-    if (centerLbl) centerLbl.textContent = 'no expenses';
+    donutSvg.innerHTML = '<circle cx="80" cy="80" r="60" stroke="rgba(255, 255, 255, 0.16)" />';
+    centerLbl.textContent = `Total spent · ${getMonthName()}`;
+    setAmountText(centerAmt, 0, 9);
+    subtitleEl.textContent = 'Nothing spent yet';
     listContainer.innerHTML = '<span style="color: var(--text-dim); font-size: 0.85rem; display:block; text-align:center; padding:8px 0;">No expenses recorded</span>';
     return;
   }
@@ -945,7 +834,7 @@ function renderPieChartCard(sum) {
 
     const icon = getCategoryIcon('expense', cat);
     const pct = Math.round((amt / totalExp) * 100);
-    const count = state.transactions.filter(t => t.type === 'expense' && t.category === cat).length;
+    const count = expenseList.filter(t => t.category === cat).length;
     const catBudget = getCategoryBudget(cat);
     const budgetSub = catBudget > 0 ? ` · Budget ${formatRupees(catBudget)}` : '';
 
@@ -956,7 +845,7 @@ function renderPieChartCard(sum) {
           <div class="summary-cat-ico">${icon}</div>
           <div class="summary-cat-info">
             <b>${escapeHtml(cat)}</b>
-            <span>${count} ${count === 1 ? 'entry' : 'entries'}${budgetSub}</span>
+            <span>${countEntries(count)}${budgetSub}</span>
           </div>
           <div class="summary-cat-amt">
             <b>${formatRupees(amt)}</b>
@@ -972,12 +861,11 @@ function renderPieChartCard(sum) {
   listContainer.innerHTML = listHtml;
 
   const picked = state.selectedDonutIndex >= 0 ? entries[state.selectedDonutIndex] : null;
-  if (centerAmt) centerAmt.textContent = formatRupees(picked ? picked[1] : totalExp);
-  if (centerLbl) centerLbl.textContent = picked ? picked[0] : 'spent in total';
-}
-
-function renderCategoryBreakdownList() {
-  // Merged into renderPieChartCard
+  setAmountText(centerAmt, picked ? picked[1] : totalExp, 9);
+  centerLbl.textContent = picked ? picked[0] : `Total spent · ${getMonthName()}`;
+  subtitleEl.textContent = picked
+    ? `${Math.round((picked[1] / totalExp) * 100)}% of spending`
+    : `${countEntries(expenseList.length)} · ${entries.length} ${entries.length === 1 ? 'category' : 'categories'}`;
 }
 
 function renderIncomeBreakdownList(sum) {
@@ -1004,7 +892,7 @@ function renderIncomeBreakdownList(sum) {
     const sub = t.notes ? `${t.category} · ${formatDateDisplay(t.date)}` : formatDateDisplay(t.date);
 
     return `
-      <div class="activity-item tx-row-item" onclick="openIncomeEntriesModal()" style="cursor: pointer;" title="Tap to manage income entries">
+      <div class="activity-item tx-row-item" onclick="openEntriesModal('income')" style="cursor: pointer;" title="Tap to manage income entries">
         <div class="activity-item-left">
           <div class="activity-icon-bubble">${icon}</div>
           <div class="activity-item-info">
@@ -1044,160 +932,52 @@ function getMonthPacePct() {
 }
 
 function renderBudgetsView() {
-  const headerTag = document.getElementById('budgets-header-tag');
-  const totalValEl = document.getElementById('budgets-total-val');
-  const progressFillEl = document.getElementById('budgets-progress-fill');
-  const spentSummaryEl = document.getElementById('budgets-spent-summary-text');
-  const unbudgetedNoteEl = document.getElementById('budgets-unbudgeted-note');
-  const paceLegendEl = document.getElementById('budgets-pace-legend');
-  const bodyEl = document.getElementById('budgets-body');
-  if (!bodyEl) return;
-
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long').toUpperCase();
-  if (headerTag) headerTag.textContent = `MONTHLY BUDGETS · ${monthLong}`;
-
   const pacePct = getMonthPacePct();
-  if (paceLegendEl) {
-    paceLegendEl.textContent = `│ marks today’s pace · ${pacePct}% of the month is gone`;
-  }
+  // Only categories with a budget show here; the most used up come first
+  const rows = getCategories('expense')
+    .map(cat => ({
+      cat,
+      budget: getCategoryBudget(cat.name),
+      spent: getExpenseSpentForCategory(cat.name)
+    }))
+    .filter(r => r.budget > 0)
+    .map(r => ({ ...r, pct: Math.round((r.spent / r.budget) * 100) }))
+    .sort((a, b) => b.pct - a.pct);
 
-  const expenseCategories = getCategories('expense');
+  const budgeted = roundMoney(rows.reduce((acc, r) => acc + r.budget, 0));
+  const spent = roundMoney(rows.reduce((acc, r) => acc + r.spent, 0));
+  const left = roundMoney(budgeted - spent);
+  const pct = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
 
-  let totalBudgeted = 0;
-  let totalSpentInBudgeted = 0;
-  let unbudgetedSpent = 0;
+  document.getElementById('budgets-header-tag').textContent = `${left < 0 ? 'Over budget' : 'Budget left'} · ${getMonthName()}`;
+  const totalEl = document.getElementById('budgets-total-val');
+  setAmountText(totalEl, Math.abs(left), 11);
+  totalEl.classList.toggle('text-danger', left < 0);
+  const fillEl = document.getElementById('budgets-progress-fill');
+  fillEl.style.width = `${Math.min(100, pct)}%`;
+  fillEl.classList.toggle('is-over', left < 0);
+  document.getElementById('budgets-spent-summary-text').textContent = rows.length
+    ? `${formatRupees(spent)} spent of ${formatRupees(budgeted)} · ${pct}%`
+    : 'No budgets set yet';
 
-  const rows = expenseCategories.map(cat => {
-    const budget = getCategoryBudget(cat.name);
-    const spent = getExpenseSpentForCategory(cat.name);
-    const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
-    if (budget > 0) {
-      totalBudgeted += budget;
-      totalSpentInBudgeted += spent;
-    } else if (spent > 0) {
-      unbudgetedSpent += spent;
-    }
-    return { cat, budget, spent, pct };
-  });
-
-  const diff = totalSpentInBudgeted - totalBudgeted;
-  const isOverallOver = totalBudgeted > 0 && diff > 0;
-  const overallPct = totalBudgeted > 0 ? Math.round((totalSpentInBudgeted / totalBudgeted) * 100) : 0;
-
-  if (totalValEl) {
-    if (totalBudgeted === 0) {
-      totalValEl.textContent = 'No budgets set';
-      totalValEl.className = 'hero-balance-amount';
-    } else if (isOverallOver) {
-      totalValEl.textContent = `Over by ${formatRupees(diff)}`;
-      totalValEl.className = 'hero-balance-amount text-danger';
-    } else {
-      totalValEl.textContent = `${formatRupees(Math.abs(diff))} left`;
-      totalValEl.className = 'hero-balance-amount text-emerald';
-    }
-  }
-
-  if (spentSummaryEl) {
-    spentSummaryEl.textContent = `${formatRupees(totalSpentInBudgeted)} spent of ${formatRupees(totalBudgeted)} budgeted · ${overallPct}%`;
-  }
-
-  if (progressFillEl) {
-    progressFillEl.style.width = `${Math.min(100, overallPct)}%`;
-    progressFillEl.style.background = isOverallOver ? 'var(--color-rose)' : 'var(--color-emerald)';
-  }
-
-  if (unbudgetedNoteEl) {
-    if (unbudgetedSpent > 0) {
-      unbudgetedNoteEl.classList.remove('hidden');
-      unbudgetedNoteEl.textContent = `Not counted: ${formatRupees(unbudgetedSpent)} spent in categories with no budget.`;
-    } else {
-      unbudgetedNoteEl.classList.add('hidden');
-    }
-  }
-
-  const overList = rows.filter(r => r.budget > 0 && r.spent > r.budget).sort((a, b) => b.pct - a.pct);
-  const onTrackList = rows.filter(r => r.budget > 0 && r.spent > 0 && r.spent <= r.budget).sort((a, b) => b.pct - a.pct);
-  const noBudgetSpentList = rows.filter(r => r.budget === 0 && r.spent > 0).sort((a, b) => b.spent - a.spent);
-  const unusedBudgetList = rows.filter(r => r.budget > 0 && r.spent === 0);
-  const noBudgetNoneList = rows.filter(r => r.budget === 0 && r.spent === 0);
-
-  const renderCard = ({ cat, budget, spent, pct }) => {
-    const iconHtml = getCategoryIcon('expense', cat.name);
-    const over = spent > budget;
-    const aheadOfPace = !over && pct > pacePct;
-    const barColor = over ? 'var(--color-rose)' : (aheadOfPace ? 'var(--color-amber)' : 'var(--color-emerald)');
-    const safeArg = escapeHtml(cat.name).replace(/'/g, "\\'");
-    const msg = over
-      ? `<span class="text-danger">⚠ Over by ${formatRupees(spent - budget)}</span>`
-      : `<span class="${aheadOfPace ? '' : 'text-emerald'}" style="${aheadOfPace ? 'color:var(--color-amber);' : ''}">${formatRupees(budget - spent)} left</span>`;
-
+  document.getElementById('budgets-body').innerHTML = rows.map(r => {
+    const over = r.spent > r.budget;
+    const tone = over ? 'is-over' : (r.pct > pacePct ? 'is-fast' : '');
     return `
-      <button type="button" class="budget-tap-card ${over ? 'is-over' : ''}" onclick="openBudgetModal('${safeArg}')">
-        <div class="budget-tap-hd">
-          <div class="activity-icon-bubble">${iconHtml}</div>
-          <div class="budget-tap-info">
-            <span class="budget-tap-name">${escapeHtml(cat.name)}${cat.isCustom ? '<span class="budget-tag-pill">CUSTOM</span>' : ''}</span>
-            <span class="budget-tap-sub">${formatRupees(spent)} / ${formatRupees(budget)}</span>
-          </div>
-        </div>
-        <div class="budget-meter">
-          <div class="budget-meter-fill" style="width:${Math.min(100, pct)}%;background:${barColor};"></div>
-          <i class="budget-pace-mark" style="left:${pacePct}%;"></i>
-        </div>
-        <div class="budget-tap-ft">
-          ${msg}
-          <span>${pct}%</span>
-        </div>
+      <button type="button" class="budget-tile ${tone}" onclick="openBudgetModal('${escapeHtml(r.cat.name).replace(/'/g, "\\'")}')">
+        <span class="budget-ring">
+          <svg viewBox="0 0 42 42" aria-hidden="true">
+            <circle cx="21" cy="21" r="18"/>
+            ${r.spent > 0 ? `<circle class="budget-ring-fill" cx="21" cy="21" r="18" pathLength="100" stroke-dasharray="${Math.min(100, r.pct)} 100"/>` : ''}
+          </svg>
+          <span>${getCategoryIcon('expense', r.cat.name)}</span>
+        </span>
+        <b>${escapeHtml(r.cat.name)}</b>
+        <small>${formatRupees(Math.abs(roundMoney(r.budget - r.spent)))} ${over ? 'over' : 'left'}</small>
       </button>
     `;
-  };
+  }).join('') || '<p class="entries-empty">Tap + to set a budget for a category.</p>';
 
-  let html = '';
-  if (overList.length > 0) {
-    html += `<div class="budgets-sec-head"><h2 class="is-over">Over budget · ${overList.length}</h2></div>` + overList.map(renderCard).join('');
-  }
-  if (onTrackList.length > 0) {
-    html += `<div class="budgets-sec-head"><h2>On track · ${onTrackList.length}</h2></div>` + onTrackList.map(renderCard).join('');
-  }
-  if (noBudgetSpentList.length > 0) {
-    html += noBudgetSpentList.map(({ cat, spent }) => {
-      const safeArg = escapeHtml(cat.name).replace(/'/g, "\\'");
-      return `
-        <button type="button" class="budget-tap-card" onclick="openBudgetModal('${safeArg}')">
-          <div class="budget-tap-hd">
-            <div class="activity-icon-bubble">${getCategoryIcon('expense', cat.name)}</div>
-            <div class="budget-tap-info">
-              <span class="budget-tap-name">${escapeHtml(cat.name)}<span class="budget-tag-pill amber">NO BUDGET</span></span>
-              <span class="budget-tap-sub">${formatRupees(spent)} spent · no limit</span>
-            </div>
-            <span class="budget-set-pill">Set budget</span>
-          </div>
-        </button>
-      `;
-    }).join('');
-  }
-  if (unusedBudgetList.length > 0) {
-    html += `<div class="budgets-sec-head" style="margin-top:14px;"><h2>Not used yet · ${unusedBudgetList.length}</h2></div><div class="budget-mini-list">` +
-      unusedBudgetList.map(({ cat, budget }) => {
-        const safeArg = escapeHtml(cat.name).replace(/'/g, "\\'");
-        return `
-          <button type="button" class="budget-mini-row" onclick="openBudgetModal('${safeArg}')">
-            <span class="activity-icon-bubble" style="width:32px;height:32px;font-size:1rem;">${getCategoryIcon('expense', cat.name)}</span>
-            <span class="budget-mini-name">${escapeHtml(cat.name)}</span>
-            <span class="budget-mini-val">${formatRupees(budget)} left</span>
-          </button>
-        `;
-      }).join('') + `</div>`;
-  }
-  if (noBudgetNoneList.length > 0) {
-    html += `<div class="budgets-sec-head"><h2>No budget set</h2></div><div class="budget-none-chips">` +
-      noBudgetNoneList.map(({ cat }) => {
-        const safeArg = escapeHtml(cat.name).replace(/'/g, "\\'");
-        return `<button type="button" class="budget-none-chip" onclick="openBudgetModal('${safeArg}')">${getCategoryIcon('expense', cat.name)} ${escapeHtml(cat.name)} +</button>`;
-      }).join('') + `</div>`;
-  }
-
-  bodyEl.innerHTML = html;
   renderProfileCustomIncomeCategories();
 }
 
@@ -1230,7 +1010,7 @@ window.refreshFromSettings = refreshFromSettings;
 function openProfileModal() {
   renderProfileCustomIncomeCategories();
   const reportMonth = document.getElementById('settings-report-month');
-  if (reportMonth) reportMonth.textContent = `${getMonthYearFormatted(state.currentMonth, 'long')} · CSV`;
+  if (reportMonth) reportMonth.textContent = `${getMonthYearFormatted(state.currentMonth)} · CSV`;
   const modal = document.getElementById('profile-modal');
   if (modal) modal.classList.remove('hidden');
 }
@@ -1246,6 +1026,42 @@ window.closeProfileModal = closeProfileModal;
 // SET / EDIT BUDGET MODAL
 // ========================================================
 
+// "Set Budget" from the + button: pick a category, then its budget sheet opens
+function openBudgetPicker() {
+  document.getElementById('budget-picker-grid').innerHTML = getCategories('expense').map(c => {
+    const budget = getCategoryBudget(c.name);
+    const spent = getExpenseSpentForCategory(c.name);
+    return `
+      <button type="button" class="category-tile-btn ${budget > 0 ? 'selected' : ''}" onclick="closeBudgetPicker(); openBudgetModal('${escapeHtml(c.name).replace(/'/g, "\\'")}')">
+        <span class="category-tile-icon">${getCategoryIcon('expense', c.name)}</span>
+        <span class="category-tile-label">${escapeHtml(c.name)}</span>
+        <small>${budget > 0 ? formatRupees(budget) : (spent > 0 ? `${formatRupees(spent)} spent` : 'Not set')}</small>
+      </button>
+    `;
+  }).join('');
+  document.getElementById('budget-picker-modal').classList.remove('hidden');
+}
+window.openBudgetPicker = openBudgetPicker;
+
+function closeBudgetPicker() {
+  document.getElementById('budget-picker-modal').classList.add('hidden');
+}
+window.closeBudgetPicker = closeBudgetPicker;
+
+function budgetStats(budget, spent) {
+  const left = roundMoney(budget - spent);
+  const { isCurrentMonth, daysLeft } = state.summary || {};
+  const perDay = isCurrentMonth && daysLeft > 0 && left > 0
+    ? ` · ${formatRupees(Math.round(left / daysLeft))} a day for the next ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`
+    : '';
+  return `
+    <div><small>Spent</small><b>${formatRupees(spent)}</b></div>
+    <div class="${left < 0 ? 'is-over' : ''}"><small>${left < 0 ? 'Over by' : 'Left'}</small><b>${formatRupees(Math.abs(left))}</b></div>
+    <div><small>Used</small><b>${Math.round((spent / budget) * 100)}%</b></div>
+    <p>${getMonthPacePct()}% of the month is gone${perDay}</p>
+  `;
+}
+
 function openBudgetModal(categoryName) {
   const modal = document.getElementById('budget-modal');
   if (!modal) return;
@@ -1258,15 +1074,16 @@ function openBudgetModal(categoryName) {
   document.getElementById('budget-modal-icon').innerHTML = getCategoryIcon('expense', categoryName);
   document.getElementById('budget-form-amount').value = currentBudget > 0 ? currentBudget : '';
   document.getElementById('budget-modal-spent-hint').textContent =
-    `Spent in ${getMonthYearFormatted(state.currentMonth, 'long')}: ${formatRupees(currentSpent)}`;
+    `Spent in ${getMonthYearFormatted(state.currentMonth)}: ${formatRupees(currentSpent)}`;
 
-  const removeBtn = document.getElementById('budget-remove-btn');
-  if (removeBtn) {
-    removeBtn.style.display = currentBudget > 0 ? 'inline-flex' : 'none';
-  }
+  // An existing budget opens to be read, so the keyboard stays down
+  const hasBudget = currentBudget > 0;
+  document.getElementById('budget-remove-btn').style.display = hasBudget ? 'inline-flex' : 'none';
+  document.getElementById('budget-modal-spent-hint').classList.toggle('hidden', hasBudget);
+  document.getElementById('budget-modal-stats').innerHTML = hasBudget ? budgetStats(currentBudget, currentSpent) : '';
 
   modal.classList.remove('hidden');
-  setTimeout(() => document.getElementById('budget-form-amount').focus(), 120);
+  if (!hasBudget) setTimeout(() => document.getElementById('budget-form-amount').focus(), 120);
 }
 window.openBudgetModal = openBudgetModal;
 
@@ -1450,7 +1267,7 @@ function deleteCustomCategory(id, name) {
 window.deleteCustomCategory = deleteCustomCategory;
 
 // ========================================================
-// 5. TAB SWITCHING (Balance, Spending, Budgets, Summary)
+// 5. TAB SWITCHING (Balance, Entries, Budgets, Summary)
 // ========================================================
 
 function switchTab(tabName) {
@@ -1491,60 +1308,18 @@ function updateFabForTab(tabName) {
   const fabBtn = document.getElementById('main-fab-btn');
   if (!fabWrap || !fabBtn) return;
 
-  fabWrap.classList.remove('open');
-  if (state.fabMorphTimer) {
-    clearTimeout(state.fabMorphTimer);
-    state.fabMorphTimer = null;
-  }
-
-  if (tabName === 'vault-history') {
-    fabWrap.classList.add('hidden');
-    fabBtn.classList.remove('fab-expanded');
-    return;
-  }
-
-  fabWrap.classList.remove('hidden');
-
-  if (tabName === 'budgets') {
-    fabBtn.classList.add('fab-expanded');
-    fabBtn.title = 'Create New Category';
-    state.fabMorphTimer = setTimeout(() => {
-      fabBtn.classList.remove('fab-expanded');
-    }, 3000);
-  } else {
-    fabBtn.classList.remove('fab-expanded');
-    fabBtn.title = tabName === 'balance' ? 'Quick Add' : ({ debts: 'Lend or Borrow', vault: 'New Vault Card' }[tabName] || 'Add Expense');
-  }
+  fabWrap.classList.toggle('hidden', tabName === 'vault-history');
+  fabBtn.title = { budgets: 'Set Budget or New Category', debts: 'Lend or Borrow', vault: 'New Vault Card' }[tabName] || 'Quick Add';
 }
 
 function handleFabClick() {
-  if (['balance', 'summary', 'debts'].includes(state.activeTab)) {
-    openFabMenu();
-  } else if (state.activeTab === 'spending') {
-    openAddModal('expense');
-  } else if (state.activeTab === 'budgets') {
-    openCategoryModal('expense');
-  } else if (state.activeTab === 'vault') {
+  if (state.activeTab === 'vault') {
     openVaultCardModal();
+  } else {
+    openFabMenu();
   }
 }
 window.handleFabClick = handleFabClick;
-
-// Month Navigation
-function changeMonth(delta) {
-  const [y, m] = state.currentMonth.split('-');
-  const dateObj = new Date(parseInt(y), parseInt(m) - 1 + delta, 1);
-  const newY = dateObj.getFullYear();
-  const newM = String(dateObj.getMonth() + 1).padStart(2, '0');
-  state.currentMonth = `${newY}-${newM}`;
-
-  if (!state.availableMonths.includes(state.currentMonth)) {
-    state.availableMonths.unshift(state.currentMonth);
-    state.availableMonths.sort().reverse();
-  }
-
-  refreshAllData();
-}
 
 // ========================================================
 // 6. ADD / EDIT TRANSACTION MODALS
@@ -1585,6 +1360,7 @@ function openAddModal(type = 'expense') {
   document.getElementById('modal-title').textContent = type === 'income' ? 'Add Income' : 'Add Expense';
   document.getElementById('form-submit-btn').textContent = type === 'income' ? 'Save Income' : 'Save Expense';
   document.getElementById('form-tx-id').value = '';
+  document.getElementById('form-delete-btn').classList.add('hidden');
   document.getElementById('form-amount').value = '';
   document.getElementById('form-notes').value = '';
 
@@ -1614,6 +1390,7 @@ function openEditModal(id) {
   document.getElementById('modal-title').textContent = tx.type === 'income' ? 'Edit Income' : 'Edit Expense';
   document.getElementById('form-submit-btn').textContent = tx.type === 'income' ? 'Update Income' : 'Update Expense';
   document.getElementById('form-tx-id').value = tx._id;
+  document.getElementById('form-delete-btn').classList.remove('hidden');
   document.getElementById('form-amount').value = tx.amount;
   document.getElementById('form-notes').value = tx.notes || '';
 
@@ -1643,73 +1420,43 @@ function closeTxModal() {
 }
 window.closeTxModal = closeTxModal;
 
-// ========================================================
-// INCOME & SALARY ENTRIES MODAL (When clicking main balance / income)
-// ========================================================
-
-function openIncomeEntriesModal() {
-  const sum = state.summary || { totalIncome: 0 };
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long');
-
-  const monthSub = document.getElementById('income-modal-month-sub');
-  const totalVal = document.getElementById('income-modal-total-val');
-  if (monthSub) monthSub.textContent = monthLong;
-  if (totalVal) totalVal.textContent = formatRupees(sum.totalIncome);
-
-  renderIncomeModalList();
-  document.getElementById('income-entries-modal').classList.remove('hidden');
+function deleteEditedTx() {
+  closeTxModal();
+  confirmDeleteTx(state.editingTxId);
 }
-window.openIncomeEntriesModal = openIncomeEntriesModal;
+window.deleteEditedTx = deleteEditedTx;
 
-function closeIncomeEntriesModal() {
-  document.getElementById('income-entries-modal').classList.add('hidden');
+// ========================================================
+// INCOME OR SPENT ENTRIES SHEET (from Home and Summary)
+// ========================================================
+
+function openEntriesModal(type) {
+  state.entriesModalType = type;
+  renderEntriesModal();
+  document.getElementById('entries-modal').classList.remove('hidden');
 }
-window.closeIncomeEntriesModal = closeIncomeEntriesModal;
+window.openEntriesModal = openEntriesModal;
 
-function renderIncomeModalList() {
-  const container = document.getElementById('income-modal-list');
-  if (!container) return;
+function closeEntriesModal() {
+  document.getElementById('entries-modal').classList.add('hidden');
+}
+window.closeEntriesModal = closeEntriesModal;
 
-  const incomeTxList = state.transactions.filter(t => t.type === 'income');
-  const monthLong = getMonthYearFormatted(state.currentMonth, 'long');
+function renderEntriesModal() {
+  const type = state.entriesModalType;
+  const isIncome = type === 'income';
+  const list = state.transactions.filter(t => t.type === type);
+  const sum = state.summary || { totalIncome: 0, totalExpense: 0 };
 
-  if (incomeTxList.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 24px 0; color: var(--text-dim); font-size: 0.88rem;">
-        No income or salary entries recorded for ${monthLong}.
-      </div>
-    `;
-    return;
-  }
+  document.getElementById('entries-modal-title').textContent = isIncome ? 'Income' : 'Spent';
+  document.getElementById('entries-modal-sub').textContent = `${getMonthYearFormatted(state.currentMonth)} · ${countEntries(list.length)}`;
+  document.getElementById('entries-modal-total').textContent = formatRupees(isIncome ? sum.totalIncome : sum.totalExpense);
+  document.getElementById('entries-modal-list').innerHTML =
+    list.map(t => entryRow(t, true)).join('') || '<p class="entries-empty">No entries this month.</p>';
 
-  container.innerHTML = incomeTxList.map(t => {
-    const icon = getCategoryIcon('income', t.category);
-    const title = t.notes || t.category;
-    const sub = t.notes ? `${t.category} · ${formatDateDisplay(t.date)}` : formatDateDisplay(t.date);
-
-    return `
-      <div class="activity-item tx-row-item">
-        <div class="activity-item-left" onclick="closeIncomeEntriesModal(); openEditModal('${t._id}')" style="cursor: pointer;" title="Tap to edit">
-          <div class="activity-icon-bubble">${icon}</div>
-          <div class="activity-item-info">
-            <span class="activity-item-title">${escapeHtml(title)}</span>
-            <span class="activity-item-sub">${escapeHtml(sub)}</span>
-          </div>
-        </div>
-        <div class="tx-row-right">
-          <span class="activity-item-amount income">+${formatRupees(t.amount)}</span>
-          <div class="tx-action-group">
-            <button class="tx-action-btn tx-edit-btn" onclick="closeIncomeEntriesModal(); openEditModal('${t._id}')" title="Edit income entry">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button class="tx-action-btn tx-trash-btn" onclick="closeIncomeEntriesModal(); confirmDeleteTx('${t._id}')" title="Delete income entry">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
+  const addBtn = document.getElementById('entries-modal-add');
+  addBtn.textContent = isIncome ? '+ Add income' : '+ Add expense';
+  addBtn.onclick = () => openAddModal(type);
 }
 
 function setModalType(type, selectedCategory = null) {
@@ -2509,9 +2256,10 @@ window.toggleDebtStatus = toggleDebtStatus;
 // Floating Action Button (2-Card Bottom Sheet)
 function openFabMenu() {
   const menu = document.getElementById('fab-menu');
-  const isDebts = state.activeTab === 'debts';
-  document.getElementById('fab-options-tx').classList.toggle('hidden', isDebts);
-  document.getElementById('fab-options-debt').classList.toggle('hidden', !isDebts);
+  const shown = { debts: 'debt', budgets: 'budget' }[state.activeTab] || 'tx';
+  for (const name of ['tx', 'debt', 'budget']) {
+    document.getElementById(`fab-options-${name}`).classList.toggle('hidden', name !== shown);
+  }
   if (menu) menu.classList.remove('hidden');
 }
 window.openFabMenu = openFabMenu;
@@ -2665,7 +2413,7 @@ function initSwipeLists() {
     cancelled = true;
   };
 
-  ['recent-activity-list', 'spending-grouped-list', 'debts-entries-list'].forEach(id => {
+  ['spending-grouped-list', 'entries-modal-list', 'debts-entries-list'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('pointerdown', onPointerDown);
@@ -2714,7 +2462,7 @@ function initSwipeLists() {
   if (donutList) donutList.addEventListener('click', handleDonutPick);
 }
 
-// Search in Spending View
+// Search in Entries
 function clearSearch() {
   const input = document.getElementById('tx-search-input');
   input.value = '';
@@ -2762,9 +2510,6 @@ function hideAppLoader() {
 // ========================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Month Navigator
-  document.getElementById('prev-month-btn').addEventListener('click', () => changeMonth(-1));
-  document.getElementById('next-month-btn').addEventListener('click', () => changeMonth(1));
   document.getElementById('month-picker-select').addEventListener('change', (e) => {
     state.currentMonth = e.target.value;
     refreshAllData();
@@ -2773,7 +2518,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Delete Action
   document.getElementById('confirm-delete-btn').addEventListener('click', executeDeleteTx);
 
-  // Search in Spending
+  // Search in Entries
   const searchInput = document.getElementById('tx-search-input');
   const searchClear = document.getElementById('tx-search-clear');
   let searchTimeout = null;
@@ -2799,7 +2544,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       closeTxModal();
       closeDeleteModal();
       closeFabMenu();
-      closeIncomeEntriesModal();
+      closeEntriesModal();
+      closeBudgetPicker();
       closeBudgetModal();
       closeCategoryModal();
       closeVaultCardModal();
