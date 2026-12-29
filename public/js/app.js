@@ -61,7 +61,7 @@ const state = {
   vaultCards: [],
   openVaultCardId: null, // card whose history is unfolded
   vaultHistory: null, // { cardId, entries } for the full history page
-  inlineVaultAction: null, // { cardId, action: 'add' | 'withdraw' }
+  vaultEntryForm: null, // open add/withdraw sheet: { cardId, action, entryId? }
   debtEntries: [],
   debtTotalToReceive: 0,
   debtTotalToPay: 0,
@@ -367,6 +367,7 @@ function changeVaultLocally(cards) {
   saveStateToCache();
   renderHomeLedgerCards();
   renderVaultCardsList();
+  if (state.vaultHistory) renderVaultHistory();
 }
 
 // The outbox is empty: bring in the server's own figures
@@ -374,6 +375,7 @@ outbox.onDrained = kinds => {
   refreshAllData();
   if (kinds.has('debt') || state.activeTab === 'debts') refreshDebtsData();
   if (kinds.has('vault') || state.activeTab === 'vault') refreshVaultCards();
+  if (state.activeTab === 'vault-history') loadVaultHistory();
 };
 
 function renderAllViews() {
@@ -1875,6 +1877,13 @@ function executeDeleteTx() {
     changeVaultLocally(state.vaultCards.filter(c => c._id !== id));
     queueWrite('vault', 'DELETE', `/api/vault/cards/${id}`);
     showToast('Vault card deleted', 'success');
+  } else if (kind === 'vaultEntry') {
+    const cardId = state.pendingDeleteCardId;
+    const amended = amendVaultHistory(vaultEntriesOf(cardId), id, null);
+    if (!amended) return;
+    applyVaultHistory(cardId, amended);
+    queueWrite('vault', 'DELETE', `/api/vault/cards/${cardId}/history/${id}`);
+    showToast('Entry deleted', 'success');
   } else if (kind === 'debt') {
     changeDebtsLocally(state.debtEntries.filter(d => d._id !== id));
     queueWrite('debt', 'DELETE', `/api/debts/${id}`);
@@ -1925,21 +1934,29 @@ async function refreshVaultCards() {
 }
 
 // "₹1,300 − ₹400": the balance before, then what was added or taken
-function vaultHistoryRow(h) {
-  const isAdd = h.delta > 0;
-  const at = new Date(h.at);
-  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+function vaultHistoryRow(cardId, h) {
+  const isAdd = h.delta >= 0;
+  const tag = h.kind === 'edit' ? 'balance edited' : h.amended ? 'edited' : '';
   return `
     <li>
-      <span class="vault-history-sum">${h.kind === 'open' ? '' : formatRupees(h.before)}
-        <b class="${isAdd ? 'plus' : 'minus'}">${isAdd ? '+' : '−'} ${formatRupees(Math.abs(h.delta))}</b>
-        ${h.kind === 'edit' ? '<small>edited</small>' : ''}
-      </span>
-      <span class="vault-history-when">${day}<br>${time}</span>
+      <button type="button" class="vault-history-row" onclick="openVaultEntryModal('${cardId}', '', '${h._id}')">
+        <span>
+          <span class="vault-history-sum">${h.kind === 'open' ? '' : formatRupees(h.before)}
+            <b class="${isAdd ? 'plus' : 'minus'}">${isAdd ? '+' : '−'} ${formatRupees(Math.abs(h.delta))}</b>
+            ${tag ? `<small>${tag}</small>` : ''}
+          </span>
+          ${h.note ? `<span class="vault-history-note">${escapeHtml(h.note)}</span>` : ''}
+        </span>
+        <span class="vault-history-when">${vaultEntryDay(h)}<br>${vaultEntryTime(h)}</span>
+      </button>
     </li>
   `;
 }
+
+const vaultEntryDay = h =>
+  new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const vaultEntryTime = h =>
+  new Date(h.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 const VAULT_HISTORY_EMPTY =
   '<li class="vault-history-empty">No history yet. New additions and withdrawals will show here.</li>';
@@ -1953,20 +1970,24 @@ function toggleVaultCard(cardId) {
   });
 }
 
-async function openVaultHistory(cardId) {
+function openVaultHistory(cardId) {
   const card = state.vaultCards.find(c => c._id === cardId);
   if (!card) return;
   state.vaultHistory = { cardId, entries: card.history || [] };
   renderVaultHistory();
   switchTab('vault-history');
+  loadVaultHistory();
+}
+
+// If changes are still being saved, this does nothing and runs again once they are
+async function loadVaultHistory() {
+  const { cardId } = state.vaultHistory;
   try {
     const res = await readUnlessChanged(() => fetch(`/api/vault/cards/${cardId}/history`).then(r => r.json()));
-    if (res && res.success && state.vaultHistory.cardId === cardId) {
-      state.vaultHistory.entries = res.data;
-      renderVaultHistory();
-    } else if (!res || !res.success) {
-      showToast('Showing recent changes only. Open again in a moment for all.', 'info');
-    }
+    if (!res || state.vaultHistory.cardId !== cardId) return;
+    if (!res.success) throw new Error(res.message);
+    state.vaultHistory.entries = res.data;
+    renderVaultHistory();
   } catch (err) {
     showToast('Could not load the full history', 'danger');
   }
@@ -1980,7 +2001,7 @@ function renderVaultHistory() {
   document.getElementById('vault-history-name').textContent = card.name;
   document.getElementById('vault-history-balance').textContent = formatRupees(card.balance);
   document.getElementById('vault-history-list').innerHTML =
-    [...entries].reverse().map(vaultHistoryRow).join('') || VAULT_HISTORY_EMPTY;
+    [...entries].reverse().map(h => vaultHistoryRow(cardId, h)).join('') || VAULT_HISTORY_EMPTY;
 }
 
 function renderVaultCardsList() {
@@ -1996,32 +2017,10 @@ function renderVaultCardsList() {
     return;
   }
 
-  // Keep an amount being typed when the list is drawn again
-  const typedAmount = container.querySelector('.vault-inline-input')?.value || '';
-
   container.innerHTML = state.vaultCards.map(card => {
     const isOpen = state.openVaultCardId === card._id;
     const history = [...(card.history || [])].reverse();
     const safeNameArg = escapeHtml(card.name).replace(/'/g, "\\'");
-    const activeInline = state.inlineVaultAction && state.inlineVaultAction.cardId === card._id
-      ? state.inlineVaultAction.action
-      : null;
-
-    const inlineHtml = activeInline
-      ? `
-        <form class="vault-inline-form" onsubmit="submitInlineVaultAction(event, '${card._id}', '${activeInline}')">
-          <div class="vault-inline-input-wrap ${activeInline === 'add' ? 'is-add' : 'is-withdraw'}">
-            <span class="vault-inline-rupee">₹</span>
-            <input type="number" id="inline-amt-${card._id}" step="any" min="1" placeholder="Amount" required class="vault-inline-input" autofocus>
-          </div>
-          <button type="submit" class="vault-inline-confirm ${activeInline === 'withdraw' ? 'is-withdraw' : ''}">
-            ${activeInline === 'add' ? '+ Add' : '− Withdraw'}
-          </button>
-          <button type="button" class="vault-inline-cancel" onclick="cancelInlineVaultAction()" title="Cancel">✕</button>
-        </form>
-      `
-      : '';
-
     return `
       <div class="vault-item-card ${isOpen ? 'is-open' : ''}" data-vault-card="${card._id}">
         <div class="vault-item-top">
@@ -2042,91 +2041,178 @@ function renderVaultCardsList() {
         <div class="vault-item-amount">${formatRupees(card.balance)}</div>
 
         <div class="vault-item-actions">
-          <button type="button" class="vault-act-btn add-btn" onclick="openInlineVaultAction('${card._id}', 'add')">
+          <button type="button" class="vault-act-btn add-btn" onclick="openVaultEntryModal('${card._id}', 'add')">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span>Add</span>
           </button>
-          <button type="button" class="vault-act-btn withdraw-btn" onclick="openInlineVaultAction('${card._id}', 'withdraw')">
+          <button type="button" class="vault-act-btn withdraw-btn" onclick="openVaultEntryModal('${card._id}', 'withdraw')">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span>Withdraw</span>
           </button>
         </div>
 
-        ${inlineHtml}
-
         <div class="vault-history-fold">
           <div>
-            <ul class="vault-history-list">${history.slice(0, 5).map(vaultHistoryRow).join('') || VAULT_HISTORY_EMPTY}</ul>
+            <ul class="vault-history-list">${history.slice(0, 5).map(h => vaultHistoryRow(card._id, h)).join('') || VAULT_HISTORY_EMPTY}</ul>
             ${history.length > 5 ? `<button type="button" class="vault-history-more" onclick="openVaultHistory('${card._id}')">View more</button>` : ''}
           </div>
         </div>
       </div>
     `;
   }).join('');
+}
 
-  if (state.inlineVaultAction && state.inlineVaultAction.cardId) {
-    const { cardId } = state.inlineVaultAction;
-    setTimeout(() => {
-      const inp = document.getElementById(`inline-amt-${cardId}`);
-      if (inp) inp.focus();
-    }, 30);
-    const input = container.querySelector('.vault-inline-input');
-    if (input) input.value = typedAmount;
+// ---- Add / withdraw sheet. With an entryId it corrects that history entry instead.
+
+function vaultEntriesOf(cardId) {
+  if (state.activeTab === 'vault-history' && state.vaultHistory.cardId === cardId) {
+    return state.vaultHistory.entries;
   }
+  return state.vaultCards.find(c => c._id === cardId)?.history || [];
 }
 
-function openInlineVaultAction(cardId, action) {
-  if (state.inlineVaultAction && state.inlineVaultAction.cardId === cardId && state.inlineVaultAction.action === action) {
-    state.inlineVaultAction = null;
-  } else {
-    const input = document.querySelector('.vault-inline-input');
-    if (input) input.value = '';
-    state.inlineVaultAction = { cardId, action };
+function openVaultEntryModal(cardId, action, entryId = null) {
+  const card = state.vaultCards.find(c => c._id === cardId);
+  const entry = entryId && vaultEntriesOf(cardId).find(h => h._id === entryId);
+  if (!card || (entryId && !entry)) return;
+  if (entry) action = entry.kind;
+  state.vaultEntryForm = { cardId, action, entryId };
+
+  const setsBalance = action === 'edit';
+  const isWithdraw = action === 'withdraw';
+  document.getElementById('vault-entry-title').textContent =
+    entry ? (setsBalance ? 'Edit balance change' : isWithdraw ? 'Edit withdrawal' : 'Edit added amount')
+      : `${isWithdraw ? 'Withdraw from' : 'Add to'} ${card.name}`;
+  document.getElementById('vault-entry-amount-label').textContent = setsBalance ? 'BALANCE SET TO' : 'AMOUNT';
+
+  const amountInput = document.getElementById('vault-entry-amount');
+  amountInput.value = entry ? (setsBalance ? roundMoney(entry.before + entry.delta) : Math.abs(entry.delta)) : '';
+  document.getElementById('vault-entry-note').value = entry?.note || '';
+  document.getElementById('vault-entry-delete').classList.toggle('hidden', !entry);
+
+  previewVaultEntry();
+  document.getElementById('vault-entry-modal').classList.remove('hidden');
+  if (!entry) amountInput.focus();
+}
+window.openVaultEntryModal = openVaultEntryModal;
+
+function closeVaultEntryModal() {
+  document.getElementById('vault-entry-modal').classList.add('hidden');
+}
+window.closeVaultEntryModal = closeVaultEntryModal;
+
+// What the sheet's current values would lead to; amount is null until it is valid
+function readVaultEntryForm() {
+  const { cardId, action, entryId } = state.vaultEntryForm;
+  const card = state.vaultCards.find(c => c._id === cardId);
+  const typed = roundMoney(parseFloat(document.getElementById('vault-entry-amount').value));
+  const amount = typed > 0 || (typed === 0 && action === 'edit') ? typed : null;
+  const note = document.getElementById('vault-entry-note').value.trim();
+
+  let amended = null;
+  let balance = card.balance;
+  let isTooLow = false;
+  if (amount !== null && entryId) {
+    amended = amendVaultHistory(vaultEntriesOf(cardId), entryId, { amount, note });
+    if (amended) {
+      balance = amended.balance;
+      isTooLow = amended.lowest < 0;
+    }
+  } else if (amount !== null) {
+    balance = roundMoney(card.balance + (action === 'withdraw' ? -amount : amount));
+    isTooLow = balance < 0;
   }
-  renderVaultCardsList();
+  return { card, action, entryId, amount, note, amended, balance, isTooLow };
 }
-window.openInlineVaultAction = openInlineVaultAction;
 
-function cancelInlineVaultAction() {
-  state.inlineVaultAction = null;
-  renderVaultCardsList();
+function previewVaultEntry() {
+  const { card, action, entryId, amount, balance, isTooLow } = readVaultEntryForm();
+  const now = formatRupees(card.balance);
+  document.getElementById('vault-entry-balance').innerHTML = isTooLow
+    ? `Balance ${now} <span class="is-low">${entryId ? 'would go below ₹0' : 'is not enough'}</span>`
+    : balance === card.balance ? `Balance <b>${now}</b>` : `Balance ${now} → <b>${formatRupees(balance)}</b>`;
+
+  const submit = document.getElementById('vault-entry-submit');
+  const isWithdraw = !entryId && action === 'withdraw';
+  submit.className = `btn ${isWithdraw ? 'btn-danger' : 'btn-primary'}`;
+  submit.textContent = entryId ? 'Save'
+    : `${isWithdraw ? '− Withdraw' : '+ Add'}${amount ? ` ${formatRupees(amount)}` : ''}`;
 }
-window.cancelInlineVaultAction = cancelInlineVaultAction;
+window.previewVaultEntry = previewVaultEntry;
 
-function submitInlineVaultAction(e, cardId, action) {
+function handleVaultEntrySubmit(e) {
   e.preventDefault();
-  const inp = document.getElementById(`inline-amt-${cardId}`);
-  const amount = parseFloat(inp ? inp.value : '');
-  if (isNaN(amount) || amount <= 0) {
+  if (!isModalOpen('vault-entry-modal')) return;
+  const { card, action, entryId, amount, note, amended, isTooLow } = readVaultEntryForm();
+  if (amount === null) {
     showToast('Please enter a valid amount', 'danger');
     return;
   }
+  if (isTooLow) {
+    showToast(entryId ? 'This would take the card below ₹0' : `Only ${formatRupees(card.balance)} in ${card.name}`, 'danger');
+    return;
+  }
 
-  const card = state.vaultCards.find(c => c._id === cardId);
-  if (!card || !state.inlineVaultAction) return;
-  if (action === 'withdraw' && amount > card.balance) {
-    showToast(`Only ${formatRupees(card.balance)} in ${card.name}`, 'danger');
+  closeAfterSubmit(closeVaultEntryModal);
+
+  if (entryId) {
+    if (!amended) return;
+    applyVaultHistory(card._id, amended);
+    queueWrite('vault', 'PUT', `/api/vault/cards/${card._id}/history/${entryId}`, { amount, note });
+    showToast('Entry updated!', 'success');
     return;
   }
 
   const opId = newId();
   const at = new Date().toISOString();
-  state.inlineVaultAction = null;
   changeVaultLocally(state.vaultCards.map(c =>
-    c._id === cardId ? withVaultChange(c, action === 'add' ? amount : -amount, action, opId, at) : c));
-  queueWrite('vault', 'PATCH', `/api/vault/cards/${cardId}/adjust`, { action, amount, opId, at });
+    c._id === card._id ? withVaultChange(c, action === 'add' ? amount : -amount, action, opId, at, note) : c));
+  queueWrite('vault', 'PATCH', `/api/vault/cards/${card._id}/adjust`, { action, amount, opId, at, note });
   showToast(action === 'add' ? `${formatRupees(amount)} added` : `${formatRupees(amount)} withdrawn`, 'success');
 }
+window.handleVaultEntrySubmit = handleVaultEntrySubmit;
 
-function withVaultChange(card, delta, kind, opId, at) {
-  const entry = { _id: opId, before: card.balance, delta: roundMoney(delta), kind, at };
+// Show a corrected history (from amendVaultHistory) on the card and on the full page
+function applyVaultHistory(cardId, { history, balance }) {
+  if (state.vaultHistory?.cardId === cardId) state.vaultHistory.entries = history;
+  changeVaultLocally(state.vaultCards.map(c =>
+    c._id === cardId ? { ...c, balance, history: history.slice(-6) } : c));
+}
+
+function confirmDeleteVaultEntry() {
+  const { cardId, entryId } = state.vaultEntryForm;
+  const card = state.vaultCards.find(c => c._id === cardId);
+  const entries = vaultEntriesOf(cardId);
+  const entry = entries.find(h => h._id === entryId);
+  const amended = amendVaultHistory(entries, entryId, null);
+  if (!card || !amended) return;
+  if (amended.lowest < 0) {
+    showToast('Cannot delete: the card would go below ₹0', 'danger');
+    return;
+  }
+
+  closeVaultEntryModal();
+  state.pendingDeleteId = entryId;
+  state.pendingDeleteKind = 'vaultEntry';
+  state.pendingDeleteCardId = cardId;
+  document.getElementById('delete-modal-title').textContent = 'Delete Entry';
+  document.getElementById('delete-modal-message').textContent =
+    `Delete ${entry.delta < 0 ? '−' : '+'} ${formatRupees(Math.abs(entry.delta))} of ${vaultEntryDay(entry)}? ` +
+    (amended.balance === card.balance
+      ? `The balance of ${card.name} stays ${formatRupees(card.balance)}.`
+      : `The balance of ${card.name} will change from ${formatRupees(card.balance)} to ${formatRupees(amended.balance)}.`);
+  document.getElementById('delete-modal').classList.remove('hidden');
+}
+window.confirmDeleteVaultEntry = confirmDeleteVaultEntry;
+
+function withVaultChange(card, delta, kind, opId, at, note) {
+  const entry = { _id: opId, before: card.balance, delta: roundMoney(delta), kind, at, ...(note && { note }) };
   return {
     ...card,
     balance: roundMoney(card.balance + delta),
     history: [...(card.history || []), entry].slice(-6)
   };
 }
-window.submitInlineVaultAction = submitInlineVaultAction;
 
 function openVaultCardModal() {
   document.getElementById('vault-card-form-id').value = '';
@@ -2185,7 +2271,7 @@ function handleVaultCardSubmit(e) {
     const card = { _id: newId(), name, balance: roundMoney(balance), history: [] };
     if (balance > 0) card.history.push({ _id: opId, before: 0, delta: card.balance, kind: 'open', at });
     changeVaultLocally([card, ...state.vaultCards]);
-    queueWrite('vault', 'POST', '/api/vault/cards', { _id: card._id, name, balance: card.balance, at });
+    queueWrite('vault', 'POST', '/api/vault/cards', { _id: card._id, name, balance: card.balance, opId, at });
   }
   showToast(id ? 'Card updated!' : 'Card created!', 'success');
 }
