@@ -29,7 +29,6 @@ const CATEGORIES = {
 // Global App State
 const state = {
   currentMonth: getCurrentMonthStr(),
-  availableMonths: [],
   transactions: [],
   summary: null,
   customCategories: [],
@@ -48,6 +47,7 @@ const state = {
   selectedDonutIndex: -1,
   activeTab: 'balance', // 'balance' | 'spending' | 'budgets' | 'summary' | 'vault' | 'debts'
   filterCategory: 'all',
+  filterDay: '', // 'YYYY-MM-DD': Entries shows only this day
   searchQuery: '',
   modalType: 'expense',
   categoryModalType: 'expense',
@@ -180,9 +180,6 @@ function hydrateFromCache(month) {
     const cachedTxs = localStorage.getItem(`cashflow_txs_${month}`) || localStorage.getItem(`dhandost_txs_${month}`);
     if (cachedSummary) {
       state.summary = JSON.parse(cachedSummary);
-      if (state.summary && state.summary.availableMonths) {
-        state.availableMonths = state.summary.availableMonths;
-      }
       hasCache = true;
     } else {
       state.summary = null;
@@ -270,11 +267,6 @@ function applyTxToSummary(tx, sign) {
     sum.previousBalance = roundMoney((sum.previousBalance || 0) + net);
   }
   sum.cumulativeBalance = roundMoney((sum.previousBalance || 0) + (sum.balance || 0));
-
-  if (sign > 0 && sum.availableMonths && !sum.availableMonths.includes(month)) {
-    sum.availableMonths = [...sum.availableMonths, month].sort().reverse();
-    state.availableMonths = sum.availableMonths;
-  }
 }
 
 // before / after: the transaction as it was and as it will be (null for add / delete)
@@ -385,9 +377,6 @@ async function refreshAllData() {
         state.ledgerSummary = payload.data.ledgerSummary;
         localStorage.setItem('cashflow_ledger_summary', JSON.stringify(state.ledgerSummary));
       }
-      if (state.summary && state.summary.availableMonths) {
-        state.availableMonths = state.summary.availableMonths;
-      }
       localStorage.setItem(`cashflow_summary_${targetMonth}`, JSON.stringify(state.summary));
       localStorage.setItem(`cashflow_txs_${targetMonth}`, JSON.stringify(state.transactions));
       renderAllViews();
@@ -415,9 +404,6 @@ async function fetchSummary() {
     const data = await res.json();
     if (data.success) {
       state.summary = data.data;
-      if (data.data.availableMonths) {
-        state.availableMonths = data.data.availableMonths;
-      }
       localStorage.setItem(`cashflow_summary_${state.currentMonth}`, JSON.stringify(state.summary));
     }
   } catch (err) {
@@ -447,24 +433,21 @@ async function fetchTransactions() {
 
 function renderHeader() {
   document.getElementById('current-month-display').textContent = getMonthYearFormatted(state.currentMonth);
-
-  if (!state.availableMonths.includes(state.currentMonth)) {
-    state.availableMonths.unshift(state.currentMonth);
-  }
-  document.getElementById('month-picker-select').innerHTML = getSelectableMonths().map(my =>
-    `<option value="${my}" ${my === state.currentMonth ? 'selected' : ''}>${getMonthYearFormatted(my)}</option>`
-  ).join('');
 }
 
-// Every month from the first one used (at least a year back) to next month, newest first
-function getSelectableMonths() {
-  const now = getCurrentMonthStr();
-  const known = [...state.availableMonths].sort();
-  const first = [known[0], shiftMonth(now, -12)].sort()[0];
-  const last = [known[known.length - 1], shiftMonth(now, 1)].sort()[1];
-  const months = [];
-  for (let my = last; my >= first; my = shiftMonth(my, -1)) months.push(my);
-  return months;
+// Open a month; with a day, its entries only
+function showMonth(month, day = '') {
+  const isSameMonth = month === state.currentMonth;
+  state.currentMonth = month;
+  state.filterDay = day;
+  if (day) {
+    state.filterCategory = 'all';
+    clearSearch();
+    switchTab('spending');
+    window.scrollTo(0, 0);
+  }
+  if (isSameMonth) renderSpendingView();
+  else refreshAllData();
 }
 
 function shiftMonth(myStr, delta) {
@@ -592,7 +575,9 @@ const entryFilterKey = t => `${t.type}:${t.category}`;
 const matchesEntryFilter = (t, key) => key === 'all' || key === t.type || key === entryFilterKey(t);
 
 function renderSpendingView() {
-  const all = state.transactions;
+  const all = state.filterDay
+    ? state.transactions.filter(t => toDayStr(new Date(t.date)) === state.filterDay)
+    : state.transactions;
   // The chosen category may have no entries left, or none in this month
   if (!all.some(t => matchesEntryFilter(t, state.filterCategory))) state.filterCategory = 'all';
 
@@ -607,11 +592,11 @@ function renderSpendingView() {
   ));
 
   // Without a filter the month's own totals are used: they count every entry, not only the listed ones
-  const isWholeMonth = !q && state.filterCategory === 'all' && state.summary;
+  const isWholeMonth = !q && !state.filterDay && state.filterCategory === 'all' && state.summary;
   const income = isWholeMonth ? state.summary.totalIncome : sumAmounts(shown.filter(t => t.type === 'income'));
   const spent = isWholeMonth ? state.summary.totalExpense : sumAmounts(shown.filter(t => t.type === 'expense'));
 
-  document.getElementById('spending-header-tag').textContent = `Entries · ${getMonthName()}`;
+  document.getElementById('spending-header-tag').textContent = `Entries · ${state.filterDay ? formatDay(state.filterDay, { day: 'numeric', month: 'short' }) : getMonthName()}`;
   document.getElementById('spending-entries-count').textContent = countEntries(shown.length);
   setAmountText(document.getElementById('entries-income-val'), income, 9);
   setAmountText(document.getElementById('spending-total-val'), spent, 9);
@@ -619,7 +604,7 @@ function renderSpendingView() {
   document.getElementById('spending-swipe-hint').classList.toggle('hidden', shown.length === 0);
   document.getElementById('spending-grouped-list').innerHTML = shown.length
     ? entriesByDay(shown)
-    : `<p class="entries-empty">${all.length ? 'No entries match.' : 'No entries this month. Tap + to add one.'}</p>`;
+    : `<p class="entries-empty">${all.length ? 'No entries match.' : `No entries ${state.filterDay ? 'on this day' : 'this month'}. Tap + to add one.`}</p>`;
 }
 
 function entriesByDay(list) {
@@ -652,8 +637,14 @@ function renderEntryChips(list) {
     </button>
   `;
 
+  const day = state.filterDay && `
+    <button type="button" class="chip-pill is-day" onclick="showMonth(state.currentMonth)" aria-label="Show the whole month">
+      ${formatDay(state.filterDay, { day: 'numeric', month: 'short' })} <span aria-hidden="true">✕</span>
+    </button>
+  `;
+
   document.getElementById('spending-category-chips').innerHTML =
-    chip('all', 'All') + chip('income', 'Income') + chip('expense', 'Spent') +
+    day + chip('all', 'All') + chip('income', 'Income') + chip('expense', 'Spent') +
     [...counts].map(([key, count]) => {
       const [type, category] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
       return chip(key, `${getCategoryIcon(type, category)} ${escapeHtml(category)}`, count);
@@ -1184,15 +1175,12 @@ function handleCategorySubmit(e) {
 window.handleCategorySubmit = handleCategorySubmit;
 
 function deleteCustomCategory(id, name) {
-  if (!confirm(`Delete custom category "${name}"? Existing transactions will remain untouched.`)) {
-    return;
-  }
-  state.customCategories = state.customCategories.filter(c => c._id !== id);
-  removeBudgetLocally(name);
-  showToast(`Category "${name}" deleted`, 'success');
-  saveStateToCache();
-  renderAllViews();
-  queueWrite('category', 'DELETE', `/api/categories/${id}`);
+  state.pendingDeleteId = id;
+  state.pendingDeleteKind = 'category';
+  document.getElementById('delete-modal-title').textContent = 'Delete Category';
+  document.getElementById('delete-modal-message').textContent =
+    `Delete custom category "${name}"? Existing transactions will remain untouched.`;
+  document.getElementById('delete-modal').classList.remove('hidden');
 }
 window.deleteCustomCategory = deleteCustomCategory;
 
@@ -1202,6 +1190,10 @@ window.deleteCustomCategory = deleteCustomCategory;
 
 function switchTab(tabName) {
   state.activeTab = tabName;
+  if (state.filterDay && tabName !== 'spending') {
+    state.filterDay = '';
+    renderSpendingView();
+  }
 
   // Toggle view elements
   document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
@@ -1255,34 +1247,6 @@ window.handleFabClick = handleFabClick;
 // 6. ADD / EDIT TRANSACTION MODALS
 // ========================================================
 
-function updateModalDateDisplay() {
-  const input = document.getElementById('form-date');
-  const display = document.getElementById('form-date-display');
-  if (!input || !display) return;
-  if (!input.value) {
-    display.textContent = 'Select date';
-    return;
-  }
-  const [y, m, d] = input.value.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  display.textContent = dt.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
-}
-window.updateModalDateDisplay = updateModalDateDisplay;
-
-function openModalDatePicker() {
-  const input = document.getElementById('form-date');
-  if (!input) return;
-  if (typeof input.showPicker === 'function') {
-    try { input.showPicker(); return; } catch (_) {}
-  }
-  input.focus();
-}
-window.openModalDatePicker = openModalDatePicker;
-
 function openAddModal(type = 'expense') {
   state.editingTxId = null;
   state.modalType = type;
@@ -1294,9 +1258,7 @@ function openAddModal(type = 'expense') {
   document.getElementById('form-amount').value = '';
   document.getElementById('form-notes').value = '';
 
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('form-date').value = today;
-  updateModalDateDisplay();
+  setDateField('form-date', state.filterDay || getTodayStr()); // the day open in Entries, if any
 
   const upiRadio = document.querySelector('input[name="paymentMode"][value="UPI"]');
   if (upiRadio) upiRadio.checked = true;
@@ -1324,12 +1286,7 @@ function openEditModal(id) {
   document.getElementById('form-amount').value = tx.amount;
   document.getElementById('form-notes').value = tx.notes || '';
 
-  const txDate = new Date(tx.date);
-  const yyyy = txDate.getFullYear();
-  const mm = String(txDate.getMonth() + 1).padStart(2, '0');
-  const dd = String(txDate.getDate()).padStart(2, '0');
-  document.getElementById('form-date').value = `${yyyy}-${mm}-${dd}`;
-  updateModalDateDisplay();
+  setDateField('form-date', toDayStr(new Date(tx.date)));
 
   const normalizedMode = (tx.paymentMode === 'Net Banking' || tx.paymentMode === 'Bank Transfer')
     ? 'Bank Transfer'
@@ -1562,6 +1519,15 @@ function executeDeleteTx() {
     applyVaultHistory(cardId, amended, -1);
     queueWrite('vault', 'DELETE', `/api/vault/cards/${cardId}/history/${id}`);
     showToast('Entry deleted', 'success');
+  } else if (kind === 'category') {
+    const category = state.customCategories.find(c => c._id === id);
+    if (!category) return;
+    state.customCategories = state.customCategories.filter(c => c._id !== id);
+    removeBudgetLocally(category.name);
+    showToast(`Category "${category.name}" deleted`, 'success');
+    saveStateToCache();
+    renderAllViews();
+    queueWrite('category', 'DELETE', `/api/categories/${id}`);
   } else if (kind === 'debt') {
     changeDebtsLocally(state.debtEntries.filter(d => d._id !== id));
     queueWrite('debt', 'DELETE', `/api/debts/${id}`);
@@ -2172,7 +2138,7 @@ function openDebtModal(type = 'lent') {
   document.getElementById('debt-form-amount').value = '';
   document.getElementById('debt-form-person').value = '';
   document.getElementById('debt-form-notes').value = '';
-  document.getElementById('debt-form-date').value = new Date().toISOString().split('T')[0];
+  setDateField('debt-form-date', getTodayStr());
 
   setDebtModalType(type);
   document.getElementById('debt-modal').classList.remove('hidden');
@@ -2189,11 +2155,7 @@ function openEditDebtModal(id) {
   document.getElementById('debt-form-person').value = entry.personName;
   document.getElementById('debt-form-notes').value = entry.notes || '';
 
-  const d = new Date(entry.date);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  document.getElementById('debt-form-date').value = `${yyyy}-${mm}-${dd}`;
+  setDateField('debt-form-date', toDayStr(new Date(entry.date)));
 
   setDebtModalType(entry.type || 'lent', true);
   document.getElementById('debt-modal').classList.remove('hidden');
@@ -2529,10 +2491,7 @@ function hideAppLoader() {
 // ========================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-  document.getElementById('month-picker-select').addEventListener('change', (e) => {
-    state.currentMonth = e.target.value;
-    refreshAllData();
-  });
+  initCalendar();
 
   // Delete Action
   document.getElementById('confirm-delete-btn').addEventListener('click', executeDeleteTx);
@@ -2560,6 +2519,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Escape key support
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (isModalOpen('calendar-modal')) return closeCalendar(); // the form under it stays open
       closeTxModal();
       closeDeleteModal();
       closeFabMenu();

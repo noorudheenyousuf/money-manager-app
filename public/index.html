@@ -143,12 +143,10 @@
             <span class="sync-dot"></span>Syncing
           </span>
         </div>
-        <!-- The month list opens from anywhere on the month -->
-        <div class="header-month">
+        <button type="button" class="header-month" onclick="openMonthCalendar()" aria-haspopup="dialog" title="Change month">
           <span id="current-month-display"></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          <select id="month-picker-select" class="month-picker-select" aria-label="Month" title="Change month"></select>
-        </div>
+        </button>
       </div>
 
       <div class="header-actions">
@@ -556,17 +554,12 @@
 
         <!-- Formatted Date Picker Row -->
         <div class="form-group">
-          <label class="form-label" for="form-date">DATE</label>
-          <div class="date-input-wrap" onclick="openModalDatePicker()">
-            <span id="form-date-display" class="date-display-text">07 Dec 2026</span>
-            <svg class="date-calendar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <input type="date" id="form-date" required class="date-native-input" onchange="updateModalDateDisplay()">
-          </div>
+          <span class="form-label">DATE</span>
+          <button type="button" class="date-input-wrap" onclick="openDateField('form-date')" aria-haspopup="dialog">
+            <span id="form-date-display" class="date-display-text"></span>
+            <svg class="date-calendar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
+          <input type="hidden" id="form-date">
         </div>
 
         <!-- Note / Description -->
@@ -791,8 +784,12 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="debt-form-date">DATE</label>
-          <input type="date" id="debt-form-date" required class="form-input">
+          <span class="form-label">DATE</span>
+          <button type="button" class="date-input-wrap" onclick="openDateField('debt-form-date')" aria-haspopup="dialog">
+            <span id="debt-form-date-display" class="date-display-text"></span>
+            <svg class="date-calendar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
+          <input type="hidden" id="debt-form-date">
         </div>
 
         <div class="form-group">
@@ -891,10 +888,31 @@
   <div id="toast-container" class="toast-container" role="status"></div>
 
   <!-- Scripts -->
+  <!-- ================= CALENDAR (month and every date) ================= -->
+  <div id="calendar-modal" class="modal-backdrop hidden" onclick="if (event.target === this) closeCalendar()">
+    <div class="modal-dialog tx-modal-dialog calendar" role="dialog" aria-modal="true" aria-label="Calendar">
+      <div class="calendar-head">
+        <button type="button" id="calendar-prev" class="calendar-arrow" onclick="slideCalendar(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" id="calendar-title" class="calendar-title" onclick="toggleCalendarMonths()">
+          <span aria-live="polite"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <button type="button" id="calendar-next" class="calendar-arrow" onclick="slideCalendar(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div id="calendar-weekdays" class="calendar-weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div id="calendar-window" class="calendar-window"><div id="calendar-track" class="calendar-track"></div></div>
+      <div class="calendar-foot">
+        <button type="button" id="calendar-now" class="btn btn-secondary" onclick="pickCalendarNow()">Today</button>
+        <button type="button" id="calendar-apply" class="btn btn-primary" onclick="applyCalendarMonth()"></button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/icons.js"></script>
   <script src="/js/outbox.js"></script>
   <script src="/js/vault-history.js"></script>
   <script src="/js/pwa.js"></script>
+  <script src="/js/calendar.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
